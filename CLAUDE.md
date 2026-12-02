@@ -1,0 +1,74 @@
+# SmartDeck – kontext pro Claude
+
+## Kdo jsem a jak chci pracovat
+- Tonda, student IT. Odpovídej **česky**, neformálně, srozumitelně a krok za krokem.
+- Vždy vysvětli, co a proč děláš. Git, API, databáze a deploy jsme ve škole ještě nebrali, chci tomu rozumět.
+- Když je moje řešení špatné, řekni to a navrhni lepší. U důležitých rozhodnutí vypiš výhody a nevýhody.
+- Nic si nevymýšlej. Když si nejsi jistý, řekni to.
+- Před většími změnami: zjisti současný stav → navrhni řešení → **počkej na souhlas**. Neměň architekturu bez důvodu.
+- Nic neinstaluj, nemaž ani neměň mimo projekt bez mého potvrzení.
+- Testuju na **Windows i na Macu**.
+
+## Bezpečnost
+- **Starý 7pinový SPI TFT displej se přehříval a zapáchal. Je odpojený a NESMÍ se znovu připojit ani navrhovat.**
+- Nikdy nedávej skutečné Wi-Fi heslo ani Home Assistant token do kódu ani na GitHub. Patří do ESP (Preferences) a posílá je tam Studio.
+- Při změnách zachovej funkční profily. Před zásadní změnou udělej zálohu.
+
+## Co je SmartDeck
+DIY ovladač podobný Stream Decku. Ovládá počítač, aplikace, multimédia a později chytrou domácnost přes Home Assistant.
+
+Dlouhodobý cíl (ekosystém):
+1. ESP32 hardware
+2. firmware s Bluetooth a Wi-Fi
+3. integrace Home Assistantu
+4. makra a vlastní profily
+5. aplikace SmartDeck Studio
+6. konfigurace bez přehrávání firmwaru
+7. přenositelnost mezi počítači
+
+## Hardware
+- ESP32 DevKit V1 (klasický ESP32), breadboard
+- 4 tlačítka: GPIO 13, 14, 25, 26 (proti GND, INPUT_PULLUP)
+- Enkodér KY-040: CLK 32, DT 33, SW 27
+- OLED 128×64 SSD1306 (I2C): SDA 21, SCL 22, adresa 0x3C (zatím nezprovozněný)
+- Později vlastní PCB a 3D tištěná krabička
+
+## Firmware (tahle složka) – verze 0.3.0
+- PlatformIO, `espressif32 @ 6.12.0` (Arduino core 2.0.17), `huge_app.csv` (velký program, **bez OTA**), konfigurace v LittleFS (oddíl spiffs)
+- Knihovny: T-vK ESP32-BLE-Keyboard, Adafruit SSD1306 + GFX, ArduinoJson 7, links2004 WebSockets
+- Velikost 0.3.0: Flash 56 %, RAM (statická) 25 %. OTA by vyžadovalo jiné rozdělení paměti (2 menší oddíly), zatím ne.
+- ESP je přes BLE klávesnice „SmartDeck“ a zároveň Wi-Fi server pro Studio
+- Struktura:
+  - `include/config.h` – piny, časy, Wi-Fi konstanty (jen hardware, ne profily)
+  - `src/profiles.*` – profily: výchozí (DISCORD/SPOTIFY/BROWSER) + načtení/uložení JSON ze Studia (`/config.json`). Formát JSON je popsaný nahoře v `profiles.cpp`.
+  - `src/actions.*` – BLE klávesnice, akce (Keys, Media, Launch, Macro, Profile), Mac (Ctrl→Cmd, Spotlight) a CZ (prohození Y/Z i ve zkratkách) podle nastavení ze Studia
+  - `src/net.*` – Wi-Fi, síť „SmartDeck-Setup“ (192.168.4.1) pro první nastavení, mDNS `smartdeck.local`, WebSocket port 81, párování PINem. Popis zpráv je nahoře v `net.cpp`.
+  - `src/input.*` – tlačítka (krátký/dlouhý/dvojklik), enkodér přes přerušení
+  - `src/display.*` – malý OLED (jen ten, LED pásek zatím není): profil, stav `BT W S`, PIN, návod k nastavení Wi-Fi
+  - `src/main.cpp` – spojuje vše dohromady
+- Dlouhý stisk enkodéru = další profil, dvojklik = předchozí. Poslední profil v NVS. Kolečko držené 3 s při zapnutí = zapomenout Wi-Fi.
+- Bez Studia: zkratky, média, profily, programy záložně přes hledání. Se Studiem: programy přímo podle cesty na PC, makra (Studio je provádí a zkratky/média posílá ESP jako `press`).
+- Wi-Fi heslo je jen v NVS (`wifi`), klíče spárovaných Studií v NVS (`pair`, max 4). Spojení je nešifrované `ws://` v domácí síti.
+- `PC_IS_MAC` a `PC_LAYOUT_CZ` už nejsou: Mac/Windows a CZ/US posílá Studio. Verze 0.2.1 se proto nepřenášela (Tonda souhlasil).
+- Záloha 0.2.0: `backup/firmware-0.2.0/`. Ověřeno jen kompilací, na hardwaru zatím ne.
+- Home Assistant zatím do firmwaru nedáváme.
+
+## SmartDeck Studio
+Konfigurační aplikace, nejdřív pro Windows, později i webová verze pro mobil. Má umět:
+- vytvářet, mazat a přejmenovávat profily
+- přiřazovat akce 4 tlačítkům (krátký, dlouhý, dvojklik), enkodéru a jeho stisku
+- vytvářet makra z více akcí
+- přiřazovat entity z Home Assistantu
+- ukládat a načítat konfiguraci a posílat ji do ESP32 přes Wi-Fi
+- zobrazovat stav připojení SmartDecku
+- **běžet na pozadí, přijímat příkazy od ESP32 a přímo spouštět aplikace** (cesty k aplikacím se nastavují zvlášť na každém počítači)
+- BLE zkratky a média musí fungovat **i bez Studia**. Pokročilé akce a spouštění programů Studio vyžadují.
+
+**Stav (2. 12. 2026):** ve složce `studio/` je náhled UI se třemi částmi: Připojení, Mapování (profily + makra) a Kompatibilita (Windows/Mac, CZ/US klávesnice, cesty k aplikacím). Je to jako obyčejná webová stránka (`index.html`, `styles.css`, `app.js`, bez instalace, otevírá se v prohlížeči). Data drží v localStorage, se SmartDeckem zatím nekomunikuje. Profily mají i barvu pro budoucí LED pásek a existuje akce „Přepnout na profil X“. Obojí zatím jen v UI, firmware to ještě neumí. Záloha UI před úklidem: `backup/studio-2026-12-02/`. Desktopová aplikace je **Tauri 2** ve složce `studio-app/`: jen obal okna, UI bere přímo ze složky `studio/` (nic se nekopíruje). Ikona je z loga (`studio-app/app-icon.png`, ikony se generují příkazem `cargo tauri icon app-icon.png -o src-tauri/icons`). Sestavení na Macu: v `studio-app/src-tauri` spustit `cargo tauri build --bundles app`. Verzi pro Windows je potřeba sestavit na Windows.
+- V Tauri na Macu nefunguje `confirm()`/`alert()`, proto Studio používá vlastní okno `ask()`. Stahování (záloha) povoluje `on_download` v `src-tauri/src/main.rs`.
+
+Komunikace: mDNS (`smartdeck.local`) + WebSocket (port 81). ESP posílá stav a události (launch, macro), Studio posílá konfiguraci. Adresa ve Studiu může mít i port (`IP:port`). Klíč spárování je v localStorage (`smartdeck-token`), není v exportu.
+
+Vzhled: čistý moderní styl à la Apple, tmavý (černá a tmavě šedá), jemné modré akcenty, nepřeplácaný.
+
+Plánované makro profily: Gaming Mode, Study Mode, Good Night, Recording Mode. HOME LIGHTS a HOME HEATING přijdou s Home Assistantem.

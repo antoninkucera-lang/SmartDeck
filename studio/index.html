@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmartDeck Studio</title>
+  <!-- Vzhled (barvy, rozložení) je v styles.css -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- ============================================================
+       SmartDeck Studio – náhled UI
+       Tenhle soubor je jen "kostra" stránky. Obsah (profily,
+       tlačítka, makra...) do ní dokresluje app.js.
+
+       Aplikace má 3 hlavní části:
+         Připojení     – stav a spojení se SmartDeckem
+         Mapování      – co dělají tlačítka (profily + makra)
+         Kompatibilita – nastavení podle počítače (systém,
+                         klávesnice, cesty k aplikacím)
+       ============================================================ -->
+  <div class="app">
+
+    <!-- ---------- Levý panel s menu ---------- -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo"><i></i><i></i><i></i><i></i></div>
+        <div class="brand-name">SmartDeck Studio</div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item" data-view="connection">Připojení</button>
+        <button class="nav-item active" data-view="mapping">Mapování</button>
+        <button class="nav-item" data-view="compat">Kompatibilita</button>
+      </nav>
+
+      <!-- Malý stav připojení – kliknutím se otevře "Připojení" -->
+      <button class="status-card" id="status-card" title="Otevřít Připojení"></button>
+    </aside>
+
+    <!-- ---------- Hlavní část ---------- -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="view-title">Mapování</h1>
+          <p class="view-desc" id="view-desc"></p>
+        </div>
+        <div class="topbar-actions">
+          <span class="saved" id="saved">✓ Uloženo</span>
+          <!-- Menu "Záloha" – rozbalí se po kliknutí -->
+          <div class="menu">
+            <button class="btn" data-menu>Záloha ▾</button>
+            <div class="menu-pop">
+              <button class="menu-item" id="btn-export">Uložit do souboru</button>
+              <button class="menu-item" id="btn-import">Načíst ze souboru</button>
+              <div class="menu-sep"></div>
+              <button class="menu-item danger" id="btn-reset">Obnovit výchozí z firmwaru</button>
+            </div>
+          </div>
+          <button class="btn primary" id="btn-send">Odeslat do SmartDecku</button>
+          <input type="file" id="file-import" accept=".json,application/json" hidden>
+        </div>
+      </header>
+
+      <!-- ===================== PŘIPOJENÍ ===================== -->
+      <section class="view" id="view-connection">
+        <div class="stack" id="connection"></div>
+      </section>
+
+      <!-- ===================== MAPOVÁNÍ ===================== -->
+      <section class="view active" id="view-mapping">
+        <!-- Podzáložky: Profily / Makra -->
+        <div class="segmented inline subtabs" id="map-tabs">
+          <button class="seg active" data-tab="profiles">Profily</button>
+          <button class="seg" data-tab="macros">Makra</button>
+        </div>
+
+        <div class="map-layout">
+          <div class="map-main">
+            <!-- ---------- Profily ---------- -->
+            <div class="tab active" id="tab-profiles">
+              <div class="profiles-layout">
+                <div class="card list-card">
+                  <div class="card-head">
+                    <span>Profily <span class="info left" tabindex="0" data-tip="Pořadí = pořadí, v jakém se profily přepínají podržením kolečka.">i</span></span>
+                    <!-- Nový profil: prázdný nebo kopie -->
+                    <div class="menu">
+                      <button class="icon-btn" data-menu title="Nový profil">+</button>
+                      <div class="menu-pop left">
+                        <button class="menu-item" id="btn-add-empty">Prázdný profil</button>
+                        <button class="menu-item" id="btn-add-copy">Kopie tohoto profilu</button>
+                      </div>
+                    </div>
+                  </div>
+                  <ul class="list" id="profile-list"></ul>
+                </div>
+
+                <div class="device-col">
+                  <div class="profile-head">
+                    <!-- Barva profilu (LED pásek) -->
+                    <div class="menu">
+                      <button class="color-btn" id="profile-color" data-menu title="Barva profilu"></button>
+                      <div class="menu-pop left color-pop" id="color-pop"></div>
+                    </div>
+                    <input class="title-input" id="profile-name" maxlength="10" spellcheck="false" title="Název profilu (max 10 znaků, bez diakritiky)">
+                    <!-- Zaměření: podle něj knihovna vpravo ukáže doporučené akce -->
+                    <label class="focus-pick" title="Podle toho knihovna vpravo ukáže akce, které se k profilu hodí">
+                      <span>Pro</span>
+                      <select id="profile-focus">
+                        <option value="discord">Discord</option>
+                        <option value="music">Hudbu</option>
+                        <option value="browser">Prohlížeč</option>
+                        <option value="all">Vše</option>
+                      </select>
+                    </label>
+                    <div class="menu">
+                      <button class="icon-btn" data-menu title="Další možnosti">⋯</button>
+                      <div class="menu-pop">
+                        <button class="menu-item" id="btn-profile-up">Posunout nahoru</button>
+                        <button class="menu-item" id="btn-profile-down">Posunout dolů</button>
+                        <div class="menu-sep"></div>
+                        <button class="menu-item danger" id="btn-delete-profile">Smazat profil</button>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Ťuknutí / Podržení / Dvojité ťuknutí -->
+                  <div class="layer-bar" id="layer-bar"></div>
+                  <!-- Model SmartDecku -->
+                  <div id="device"></div>
+                  <!-- Vlastnosti vybraného tlačítka -->
+                  <div class="card props" id="props"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ---------- Makra ---------- -->
+            <div class="tab" id="tab-macros">
+              <div class="two-col">
+                <div class="card list-card">
+                  <div class="card-head">
+                    <span>Makra</span>
+                    <button class="icon-btn" id="btn-add-macro" title="Nové makro">+</button>
+                  </div>
+                  <ul class="list" id="macro-list"></ul>
+                </div>
+                <div class="card" id="macro-editor"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ---------- Knihovna akcí (vpravo) ---------- -->
+          <aside class="card library">
+            <div class="lib-title">Knihovna akcí</div>
+            <p class="lib-hint" id="lib-hint"></p>
+            <input class="lib-search" id="lib-search" type="search" placeholder="Hledat… (např. hlasitost)" spellcheck="false">
+            <div class="lib-list" id="lib-list"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ===================== KOMPATIBILITA ===================== -->
+      <section class="view" id="view-compat">
+        <div class="stack">
+          <div class="card" id="compat-system"></div>
+
+          <div class="card">
+            <div class="card-head">
+              <span>Aplikace na tomto počítači <span class="info left" tabindex="0" data-tip="SmartDeck pošle jen ID (např. discord). Studio podle něj najde program na tomhle počítači, takže jedna konfigurace funguje všude. Prohlížeč nesmí zjistit cestu k souboru, proto ji zatím vlož ručně; v hotové aplikaci bude tlačítko Procházet.">i</span></span>
+              <button class="icon-btn" id="btn-add-app" title="Přidat aplikaci">+</button>
+            </div>
+            <div id="app-table"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Veškerá logika (data, vykreslování, klikání) -->
+  <script src="app.js"></script>
+</body>
+</html>
