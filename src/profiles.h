@@ -34,9 +34,10 @@ extern uint8_t profileCount;
 // Načte uložené profily, nebo nastaví výchozí. Volat jednou v setup().
 void profilesBegin();
 
-// Konfigurace ze Studia (JSON). Když je v pořádku, použije se a uloží.
-// Při chybě vrátí false a do `error` napíše, co je špatně.
-bool profilesApplyJson(const char* json, size_t len, String& error);
+// Konfigurace ze Studia (už přečtený JSON). Když je v pořádku, použije se
+// a uloží. Při chybě vrátí false a do `error` napíše, co je špatně.
+// Při úspěchu může v `error` být varování (např. nejde uložit).
+bool profilesApply(JsonVariantConst config, String& error);
 
 // Smaže uloženou konfiguraci -> po restartu výchozí profily
 void profilesReset();

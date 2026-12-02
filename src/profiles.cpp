@@ -168,14 +168,8 @@ bool actionFromJson(JsonVariantConst j, Action& a, String& error) {
 // až když je VŠECHNO v pořádku (chybná konfigurace nic nerozbije).
 static Profile tmp[MAX_PROFILES];  // static: velké, na zásobník se nevejde
 
-static bool parseConfig(const char* json, size_t len, String& error) {
-  JsonDocument doc;
-  DeserializationError err = deserializeJson(doc, json, len);
-  if (err) {
-    error = String("JSON nejde precist: ") + err.c_str();
-    return false;
-  }
-
+// `doc` = už přečtený JSON (čte se jen jednou, ať nedojde paměť)
+static bool parseConfig(JsonVariantConst doc, String& error) {
   JsonArrayConst list = doc["profiles"].as<JsonArrayConst>();
   if (list.size() == 0) { error = "chybi profily"; return false; }
   if (list.size() > MAX_PROFILES) { error = "moc profilu (max " + String(MAX_PROFILES) + ")"; return false; }
@@ -239,11 +233,13 @@ void profilesBegin() {
     Serial.println("[CONFIG] zadna ulozena konfigurace, pouzivam vychozi profily");
     return;
   }
-  String json = f.readString();
+  // Čte se rovnou ze souboru (bez kopie celého textu v paměti)
+  JsonDocument doc;
+  DeserializationError err = deserializeJson(doc, f);
   f.close();
 
-  String error;
-  if (parseConfig(json.c_str(), json.length(), error)) {
+  String error = err ? String("JSON nejde precist: ") + err.c_str() : String();
+  if (!err && parseConfig(doc.as<JsonVariantConst>(), error)) {
     fromStudio = true;
     Serial.printf("[CONFIG] nacteno %u profilu ze Studia\n", profileCount);
   } else {
@@ -252,16 +248,13 @@ void profilesBegin() {
   }
 }
 
-bool profilesApplyJson(const char* json, size_t len, String& error) {
-  if (!parseConfig(json, len, error)) return false;
+bool profilesApply(JsonVariantConst config, String& error) {
+  if (!parseConfig(config, error)) return false;
   fromStudio = true;
 
-  if (!fsOk) {
-    error = "profily jsou nastavene, ale nejdou ulozit (po restartu zmizi)";
-    return true;
-  }
-  File f = LittleFS.open(CONFIG_PATH, "w");
-  if (!f || f.write((const uint8_t*)json, len) != len) {
+  // Uloží se rovnou do souboru (bez kopie textu v paměti)
+  File f = fsOk ? LittleFS.open(CONFIG_PATH, "w") : File();
+  if (!f || serializeJson(config, f) == 0) {
     error = "profily jsou nastavene, ale nejdou ulozit (po restartu zmizi)";
   }
   if (f) f.close();

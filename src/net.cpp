@@ -223,6 +223,7 @@ static void fillStatus(JsonDocument& doc) {
   doc["ssid"] = WiFi.SSID();
   doc["ip"] = WiFi.localIP().toString();
   doc["rssi"] = WiFi.RSSI();
+  doc["heap"] = ESP.getFreeHeap();  // volná RAM (pro hledání chyb)
 }
 
 static void sendStatusTo(uint8_t client) {
@@ -242,10 +243,15 @@ static void login(uint8_t client) {
   sendStatusTo(client);
 }
 
-static void handleMessage(uint8_t client, const uint8_t* payload, size_t length) {
+static void handleMessage(uint8_t client, uint8_t* payload, size_t length) {
+  // (char*) = ArduinoJson nekopíruje texty, ale použije rovnou přijatou
+  // zprávu. Ušetří to hodně RAM (Bluetooth + Wi-Fi jí zaberou většinu).
   JsonDocument doc;
-  if (deserializeJson(doc, payload, length)) {
-    sendSimple(client, "error", "error", "zprava neni JSON");
+  const DeserializationError err = deserializeJson(doc, (char*)payload, length);
+  if (err) {
+    Serial.printf("[STUDIO] zpravu nejde precist: %s (volna RAM %u B, nejvetsi blok %u B)\n", err.c_str(),
+                  ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+    sendSimple(client, "error", "error", String("zpravu nejde precist: ") + err.c_str());
     return;
   }
   const char* type = doc["type"] | "";
@@ -278,15 +284,13 @@ static void handleMessage(uint8_t client, const uint8_t* payload, size_t length)
   }
 
   if (strcmp(type, "config") == 0) {
-    String json;
-    serializeJson(doc["data"], json);
     String error;
-    if (profilesApplyJson(json.c_str(), json.length(), error)) {
+    if (profilesApply(doc["data"], error)) {
       JsonDocument reply;
       reply["type"] = "config_ok";
       if (error.length()) reply["warning"] = error;
       sendJson(client, reply);
-      Serial.printf("[CONFIG] nova konfigurace: %u profilu\n", profileCount);
+      Serial.printf("[CONFIG] nova konfigurace: %u profilu (volna RAM %u B)\n", profileCount, ESP.getFreeHeap());
       if (handlers.configChanged) handlers.configChanged();
     } else {
       sendSimple(client, "config_error", "error", error);

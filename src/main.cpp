@@ -161,6 +161,7 @@ void setup() {
   };
   h.press = [](const Action& a) { perform(a, "Studio"); };
   netBegin(h, wifiResetRequested());
+  Serial.printf("[RAM] volna %u B, nejvetsi blok %u B\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
 }
 
 void loop() {
