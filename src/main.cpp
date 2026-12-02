@@ -81,10 +81,12 @@ static void perform(const Action& a, const char* source) {
     case ActionType::Launch:
       // Studio otevře program přímo. Bez Studia záložně přes hledání.
       if (netStudioConnected()) {
+        Serial.printf("       -> posilam Studiu: otevri \"%s\"\n", a.ref);
         displayFlash(a.label);
         netSendLaunch(a.ref, a.name);
         return;
       }
+      Serial.printf("       -> Studio neni pripojene, oteviram pres hledani (%s)\n", pc.mac ? "Mac: Cmd+mezernik" : "Windows: klavesa Win");
       break;
 
     default:

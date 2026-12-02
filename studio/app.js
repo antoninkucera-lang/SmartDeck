@@ -529,15 +529,20 @@ function sendToDevice() {
 // ho SmartDeck otevře přes hledání systému.
 async function launchApp(appId, fallbackName) {
   const app = appById(appId);
+  const name = app?.name || fallbackName || appId;
   if (app?.path && isApp()) {
     try {
       await window.__TAURI__.core.invoke('launch_app', { path: app.path });
+      toast(`Otevírám ${name}`);
       return;
     } catch (e) {
       toast(`${app.name} se nepodařilo otevřít (${e}). Zkouším přes hledání.`);
     }
   }
-  linkSend({ type: 'search_launch', name: app?.name || fallbackName || appId });
+  toast(!isApp()
+    ? `${name}: v prohlížeči nejde otevřít přímo, SmartDeck ho otevře přes hledání.`
+    : `${name}: chybí cesta (Kompatibilita), SmartDeck ho otevře přes hledání.`);
+  linkSend({ type: 'search_launch', name });
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

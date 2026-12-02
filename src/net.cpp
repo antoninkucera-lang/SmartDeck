@@ -308,7 +308,10 @@ static void handleMessage(uint8_t client, uint8_t* payload, size_t length) {
     const uint8_t i = doc["index"] | 0;
     if (i < profileCount && handlers.selectProfile) handlers.selectProfile(i);
   } else if (strcmp(type, "search_launch") == 0) {
-    launchBySearch(doc["name"] | "");
+    const char* name = doc["name"] | "";
+    Serial.printf("[STUDIO] otevri pres hledani: \"%s\" (%s, BT %s)\n", name, pc.mac ? "Mac" : "Windows",
+                  bleConnected() ? "ok" : "NEPRIPOJENY");
+    launchBySearch(name);
   } else if (strcmp(type, "forget_wifi") == 0) {
     Serial.println("[WIFI] Studio: zapomenout Wi-Fi, restartuji");
     wifiPrefs.clear();
