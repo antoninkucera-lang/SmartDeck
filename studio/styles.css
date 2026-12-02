@@ -732,3 +732,5 @@ body.dragging [data-drop], body.dragging-key .key[data-drop] { outline: 2px dash
   width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
   background: var(--ok); box-shadow: 0 0 6px var(--ok);
 }
+
+.brand-version { font-size: 11px; color: var(--faint); margin-top: 2px; }

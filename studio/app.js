@@ -16,6 +16,10 @@
 
 // ---------- 1. Konstanty ----------
 
+// Verze: při každé změně zvýšit. FIRMWARE = verze firmwaru, ke které
+// tohle Studio patří (FW_VERSION v include/config.h).
+const STUDIO_VERSION = '0.3.1';
+const FIRMWARE_VERSION = '0.3.1';
 const STORAGE_KEY = 'smartdeck-studio-config-v1';
 const BUTTON_COUNT = 4;
 const PROFILE_NAME_MAX = 10; // víc se na OLED velkým písmem nevejde
@@ -452,11 +456,14 @@ function onDeviceMessage(msg) {
       localStorage.setItem(TOKEN_KEY, msg.token);
       toast('Spárováno ✓ Příště se Studio připojí samo.');
       break;
-    case 'status':
+    case 'status': {
+      const first = link.state !== 'online';
       link.state = 'online';
       link.status = msg;
       renderLink();
+      if (first && fwCheck(msg.fw)) toast(fwCheck(msg.fw).text);
       break;
+    }
     case 'config_ok':
       toast(msg.warning ? 'Odesláno, ale: ' + msg.warning : 'Odesláno do SmartDecku ✓');
       break;
@@ -568,6 +575,22 @@ async function runMacro(id) {
   }
 }
 
+// Porovná verze "0.3.1" (výsledek: -1 menší, 0 stejné, 1 větší)
+function cmpVersion(a, b) {
+  const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) < (pb[i] || 0) ? -1 : 1;
+  return 0;
+}
+// Sedí firmware v ESP k tomuhle Studiu? null = sedí, jinak upozornění.
+function fwCheck(fw) {
+  const c = cmpVersion(fw, FIRMWARE_VERSION);
+  if (c < 0) return { short: `starší, nahraj ${FIRMWARE_VERSION}`,
+    text: `SmartDeck má starší firmware (${fw}). Nahraj do něj verzi ${FIRMWARE_VERSION} (Pull → Upload).` };
+  if (c > 0) return { short: 'novější než Studio, aktualizuj Studio',
+    text: `SmartDeck má novější firmware (${fw}) než Studio čeká (${FIRMWARE_VERSION}). Aktualizuj Studio.` };
+  return null;
+}
+
 // Překreslí všechno, co ukazuje stav spojení
 function renderLink() {
   renderStatus();
@@ -582,6 +605,7 @@ const LINK_TEXT = {
 const linkDot = () => ({ online: 'ok', pin: 'warn', connecting: 'warn' }[link.state] || '');
 
 function renderStatus() {
+  $('#app-version').textContent = `${isApp() ? 'Aplikace' : 'Prohlížeč'} · verze ${STUDIO_VERSION}`;
   $('#status-card').innerHTML = `
     <div class="status-row"><span class="dot ${linkDot()}"></span>${LINK_TEXT[link.state]}</div>
     <div class="status-sub">${esc(config.settings.address)}</div>`;
@@ -634,7 +658,8 @@ function renderConnection() {
           `${esc(s.profileName)} (${s.profile + 1}/${s.profiles})`)}
         ${row('Profily v zařízení', 'Odkud jsou profily, které SmartDeck používá.',
           s.fromStudio ? 'Odeslané ze Studia' : 'Výchozí z firmwaru')}
-        ${row('Firmware', 'Verze programu v ESP32.', esc(s.fw))}
+        ${row('Firmware', 'Verze programu v ESP32.', fwCheck(s.fw)
+          ? `<span class="dot warn"></span>${esc(s.fw)} · ${fwCheck(s.fw).short}` : `${esc(s.fw)} ✓`)}
         ${row('IP adresa', 'Kdyby nefungovalo smartdeck.local.', esc(s.ip))}
       </div>
     </div>` : ''}

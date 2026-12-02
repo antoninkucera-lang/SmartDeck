@@ -9,7 +9,7 @@
 //  posílá je SmartDeck Studio (uloží se v ESP).
 // ============================================================
 
-#define FW_VERSION "0.3.0"
+#define FW_VERSION "0.3.1"  // zvýšit i FIRMWARE_VERSION ve studio/app.js
 
 // ---------- Piny ----------
 constexpr uint8_t BUTTON_COUNT = 4;
