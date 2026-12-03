@@ -4,8 +4,8 @@
 use std::process::Command;
 use tauri::{WebviewUrl, WebviewWindowBuilder};
 
-/// Otevře program podle cesty (volá ho Studio, když SmartDeck pošle "launch").
-/// Cestu nastavuješ ve Studiu v Kompatibilitě, SmartDeck posílá jen ID programu.
+/// Otevře program podle cesty (volá ho Studio, když NovaQ pošle "launch").
+/// Cestu nastavuješ ve Studiu v Kompatibilitě, NovaQ posílá jen ID programu.
 #[tauri::command]
 fn launch_app(path: String) -> Result<(), String> {
     let path = path.trim();
@@ -36,7 +36,7 @@ fn main() {
         .setup(|app| {
             // Hlavní okno s UI ze složky studio/
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                .title("SmartDeck Studio")
+                .title("NovaQ Studio")
                 .inner_size(1320.0, 860.0)
                 .min_inner_size(1100.0, 680.0)
                 // Záloha → Uložit do souboru: bez tohohle by aplikace stahování
@@ -46,5 +46,5 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("SmartDeck Studio se nepodařilo spustit");
+        .expect("NovaQ Studio se nepodařilo spustit");
 }

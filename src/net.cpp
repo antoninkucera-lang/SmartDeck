@@ -20,7 +20,7 @@
 //    {"type":"press", "action":{...}}      provést akci (krok makra)
 //    {"type":"profile", "index":1}         přepnout profil
 //    {"type":"search_launch", "name":"X"}  otevřít program přes hledání
-//    {"type":"forget_wifi"}                zapomenout Wi-Fi (-> SmartDeck-Setup)
+//    {"type":"forget_wifi"}                zapomenout Wi-Fi (-> NovaQ-Setup)
 //
 //  ESP -> Studio
 //    {"type":"pin_required"} / {"type":"pin_wrong"}
@@ -46,7 +46,7 @@ static bool lastBle = false;
 static uint8_t lastProfile = 0;
 
 // ============================================================
-//  1) Síť SmartDeck-Setup (nastavení Wi-Fi)
+//  1) Síť NovaQ-Setup (nastavení Wi-Fi)
 // ============================================================
 
 static DNSServer dns;
@@ -66,7 +66,7 @@ static String htmlEscape(const String& s) {
 }
 
 static const char PAGE_HEAD[] PROGMEM = R"HTML(<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>SmartDeck</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>NovaQ</title>
 <style>body{font-family:-apple-system,Segoe UI,sans-serif;background:#000;color:#f5f5f7;margin:0;padding:24px}
 .c{max-width:380px;margin:auto;background:#161618;border:1px solid #2c2c30;border-radius:14px;padding:22px}
 h1{font-size:20px;margin:0 0 6px}p{color:#98989f;font-size:14px;line-height:1.5}
@@ -77,7 +77,7 @@ button{margin-top:18px;width:100%;padding:12px;border:0;border-radius:9px;backgr
 
 static void pageRoot() {
   String html = FPSTR(PAGE_HEAD);
-  html += F("<h1>SmartDeck – Wi-Fi</h1><p>Vyber svoji Wi-Fi a napiš heslo. Uloží se jen ve SmartDecku.</p>"
+  html += F("<h1>NovaQ – Wi-Fi</h1><p>Vyber svoji Wi-Fi a napiš heslo. Uloží se jen v NovaQ.</p>"
             "<form method='POST' action='/save'><label>Síť</label><select name='ssid'>");
   html += networkOptions;
   html += F("</select><label>Nebo napiš název sítě ručně</label><input name='ssid2' placeholder='(nepovinné)'>"
@@ -100,9 +100,9 @@ static void pageSave() {
   Serial.printf("[WIFI] ulozena sit \"%s\", restartuji\n", ssid.c_str());
 
   String html = FPSTR(PAGE_HEAD);
-  html += F("<h1>Uloženo ✓</h1><p>SmartDeck se teď restartuje a připojí k síti <b>");
+  html += F("<h1>Uloženo ✓</h1><p>NovaQ se teď restartuje a připojí k síti <b>");
   html += htmlEscape(ssid);
-  html += F("</b>.<br><br>Připoj počítač zpátky do své Wi-Fi a otevři SmartDeck Studio.</p></div></body></html>");
+  html += F("</b>.<br><br>Připoj počítač zpátky do své Wi-Fi a otevři NovaQ Studio.</p></div></body></html>");
   web.send(200, "text/html; charset=utf-8", html);
   delay(1500);
   ESP.restart();
@@ -124,7 +124,7 @@ static void startSetupMode() {
 
   WiFi.softAP(SETUP_AP_NAME);
   const IPAddress ip = WiFi.softAPIP();
-  dns.start(53, "*", ip);  // všechny adresy -> SmartDeck (stránka se otevře sama)
+  dns.start(53, "*", ip);  // všechny adresy -> NovaQ (stránka se otevře sama)
   web.on("/", HTTP_GET, pageRoot);
   web.on("/save", HTTP_POST, pageSave);
   web.onNotFound([ip]() {
@@ -391,7 +391,7 @@ void netLoop() {
     if (up) {
       Serial.printf("[WIFI] pripojeno, IP %s, adresa %s.local\n", WiFi.localIP().toString().c_str(), MDNS_NAME);
       MDNS.end();
-      if (MDNS.begin(MDNS_NAME)) MDNS.addService("smartdeck", "tcp", STUDIO_PORT);
+      if (MDNS.begin(MDNS_NAME)) MDNS.addService("novaq", "tcp", STUDIO_PORT);
       wifiTimeoutLogged = false;
     } else {
       Serial.println("[WIFI] odpojeno, zkousim znovu...");

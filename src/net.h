@@ -4,13 +4,13 @@
 #include "actions.h"
 
 // ============================================================
-//  net – Wi-Fi a spojení se SmartDeck Studiem
+//  net – Wi-Fi a spojení s NovaQ Studiem
 //
-//  1) ESP nezná Wi-Fi -> vytvoří síť "SmartDeck-Setup".
+//  1) ESP nezná Wi-Fi -> vytvoří síť "NovaQ-Setup".
 //     Připojíš se k ní, otevře se stránka (192.168.4.1),
 //     vybereš svoji Wi-Fi a napíšeš heslo. Heslo se uloží
 //     jen v ESP (Preferences), nikdy není v kódu.
-//  2) ESP zná Wi-Fi -> připojí se a ozve se jako smartdeck.local.
+//  2) ESP zná Wi-Fi -> připojí se a ozve se jako novaq.local.
 //     Studio se připojí přes WebSocket (port 81).
 //  3) Párování: poprvé ESP ukáže 4místný PIN (OLED + Serial),
 //     ten se opíše do Studia. Studio pak dostane "klíč" (token)
@@ -26,11 +26,11 @@ struct NetHandlers {
   std::function<void(const Action&)> press;          // provést akci (krok makra)
 };
 
-// forgetWifi = true -> smaže uloženou Wi-Fi a spustí SmartDeck-Setup
+// forgetWifi = true -> smaže uloženou Wi-Fi a spustí NovaQ-Setup
 void netBegin(const NetHandlers& handlers, bool forgetWifi);
 void netLoop();  // volat v každém loop()
 
-bool netSetupMode();       // běží síť SmartDeck-Setup?
+bool netSetupMode();       // běží síť NovaQ-Setup?
 bool netWifiConnected();   // připojeno k domácí Wi-Fi?
 bool netStudioConnected(); // je připojené (a spárované) Studio?
 

@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SmartDeck Studio</title>
+  <title>NovaQ Studio</title>
   <!-- Vzhled (barvy, rozložení) je v styles.css -->
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <!-- ============================================================
-       SmartDeck Studio – náhled UI
+       NovaQ Studio – náhled UI
        Tenhle soubor je jen "kostra" stránky. Obsah (profily,
        tlačítka, makra...) do ní dokresluje app.js.
 
        Aplikace má 3 hlavní části:
-         Připojení     – stav a spojení se SmartDeckem
+         Připojení     – stav a spojení s NovaQ
          Mapování      – co dělají tlačítka (profily + makra)
          Kompatibilita – nastavení podle počítače (systém,
                          klávesnice, cesty k aplikacím)
@@ -26,7 +26,7 @@
       <div class="brand">
         <div class="brand-logo"><i></i><i></i><i></i><i></i></div>
         <div>
-          <div class="brand-name">SmartDeck Studio</div>
+          <div class="brand-name">NovaQ Studio</div>
           <div class="brand-version" id="app-version"></div>
         </div>
       </div>
@@ -60,7 +60,7 @@
               <button class="menu-item danger" id="btn-reset">Obnovit výchozí z firmwaru</button>
             </div>
           </div>
-          <button class="btn primary" id="btn-send">Odeslat do SmartDecku</button>
+          <button class="btn primary" id="btn-send">Odeslat do NovaQ</button>
           <input type="file" id="file-import" accept=".json,application/json" hidden>
         </div>
       </header>
@@ -128,7 +128,7 @@
                   </div>
                   <!-- Ťuknutí / Podržení / Dvojité ťuknutí -->
                   <div class="layer-bar" id="layer-bar"></div>
-                  <!-- Model SmartDecku -->
+                  <!-- Model NovaQ -->
                   <div id="device"></div>
                   <!-- Vlastnosti vybraného tlačítka -->
                   <div class="card props" id="props"></div>
@@ -168,7 +168,7 @@
 
           <div class="card">
             <div class="card-head">
-              <span>Aplikace na tomto počítači <span class="info left" tabindex="0" data-tip="SmartDeck pošle jen ID (např. discord). Studio podle něj najde program na tomhle počítači, takže jedna konfigurace funguje všude. Prohlížeč nesmí zjistit cestu k souboru, proto ji zatím vlož ručně; v hotové aplikaci bude tlačítko Procházet.">i</span></span>
+              <span>Aplikace na tomto počítači <span class="info left" tabindex="0" data-tip="NovaQ pošle jen ID (např. discord). Studio podle něj najde program na tomhle počítači, takže jedna konfigurace funguje všude. Prohlížeč nesmí zjistit cestu k souboru, proto ji zatím vlož ručně; v hotové aplikaci bude tlačítko Procházet.">i</span></span>
               <button class="icon-btn" id="btn-add-app" title="Přidat aplikaci">+</button>
             </div>
             <div id="app-table"></div>

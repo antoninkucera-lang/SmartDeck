@@ -1,5 +1,5 @@
 /* ============================================================
-   SmartDeck Studio – vzhled
+   NovaQ Studio – vzhled
    Barvy jsou nahoře jako "proměnné" (--neco). Když chceš změnit
    třeba modrou, změníš ji jen tady.
    ============================================================ */
@@ -252,7 +252,7 @@ code { font-family: var(--mono); font-size: 12px; background: var(--panel-2); pa
 .title-input:hover { border-color: var(--border); }
 .title-input:focus { outline: none; border-color: var(--accent); background: var(--panel); }
 
-/* ---------- Model SmartDecku ---------- */
+/* ---------- Model NovaQ ---------- */
 .device-body {
   padding: 26px;
   border-radius: 30px;

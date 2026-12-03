@@ -1,8 +1,8 @@
-# Rust část aplikace SmartDeck Studio (Tauri).
+# Rust část aplikace NovaQ Studio (Tauri).
 # Samotné UI je ve složce ../../studio (HTML/CSS/JS), tady je jen "obal" okna.
 [package]
-name = "smartdeck-studio"
-version = "0.3.3"
+name = "novaq-studio"
+version = "0.4.0"
 edition = "2021"
 
 [build-dependencies]

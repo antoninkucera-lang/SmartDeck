@@ -4,8 +4,8 @@
 #include "config.h"
 
 // ============================================================
-//  profiles – profily SmartDecku.
-//  Posílá je SmartDeck Studio, ESP si je uloží do paměti
+//  profiles – profily NovaQ.
+//  Posílá je NovaQ Studio, ESP si je uloží do paměti
 //  (soubor /config.json) a načte je po zapnutí.
 //  Když žádné uložené nejsou, použijí se výchozí (DISCORD,
 //  SPOTIFY, BROWSER) z profiles.cpp.

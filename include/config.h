@@ -6,10 +6,10 @@
 //  Když něco přepojíš nebo chceš změnit časy, měníš jen tady.
 //
 //  Profily, Mac/Windows a CZ/US klávesnice se tu NEnastavují,
-//  posílá je SmartDeck Studio (uloží se v ESP).
+//  posílá je NovaQ Studio (uloží se v ESP).
 // ============================================================
 
-#define FW_VERSION "0.3.1"  // zvýšit i FIRMWARE_VERSION ve studio/app.js
+#define FW_VERSION "0.4.0"  // zvýšit i FIRMWARE_VERSION ve studio/app.js
 
 // ---------- Piny ----------
 constexpr uint8_t BUTTON_COUNT = 4;
@@ -36,7 +36,7 @@ constexpr int8_t ENCODER_STEPS_PER_CLICK = 4;
 constexpr bool   ENCODER_REVERSE = false;  // otočí směr
 
 // ---------- Bluetooth klávesnice ----------
-constexpr const char* BLE_NAME         = "SmartDeck";
+constexpr const char* BLE_NAME         = "NovaQ";
 constexpr const char* BLE_MANUFACTURER = "Tonda";
 
 // Záložní spouštění aplikací přes vyhledávání (Win / Cmd+Mezerník),
@@ -45,13 +45,13 @@ constexpr uint16_t LAUNCH_OPEN_DELAY_MS   = 400;  // čekání na otevření hle
 constexpr uint16_t LAUNCH_SEARCH_DELAY_MS = 700;  // čekání na výsledky hledání
 
 // ---------- Wi-Fi a spojení se Studiem ----------
-constexpr const char* SETUP_AP_NAME = "SmartDeck-Setup";  // síť pro první nastavení Wi-Fi
-constexpr const char* MDNS_NAME     = "smartdeck";        // -> smartdeck.local
+constexpr const char* SETUP_AP_NAME = "NovaQ-Setup";  // síť pro první nastavení Wi-Fi
+constexpr const char* MDNS_NAME     = "novaq";            // -> novaq.local
 constexpr uint16_t    STUDIO_PORT   = 81;                 // WebSocket pro Studio
 constexpr uint32_t    WIFI_CONNECT_TIMEOUT_MS = 20000;
 
 // Když při zapnutí držíš zmáčknuté kolečko 3 s, ESP zapomene Wi-Fi
-// a spustí znovu síť SmartDeck-Setup
+// a spustí znovu síť NovaQ-Setup
 constexpr uint16_t WIFI_RESET_HOLD_MS = 3000;
 
 // ---------- Profily ----------

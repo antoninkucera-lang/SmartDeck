@@ -1,12 +1,12 @@
 // ============================================================
-//  SmartDeck firmware
+//  NovaQ firmware
 //  ESP32 DevKit V1 + 4 tlačítka + KY-040 + OLED 128x64
 //
 //  Struktura projektu:
 //    include/config.h  – piny a nastavení hardwaru
-//    src/profiles.*    – profily (posílá je SmartDeck Studio, ukládají se v ESP)
+//    src/profiles.*    – profily (posílá je NovaQ Studio, ukládají se v ESP)
 //    src/actions.*     – Bluetooth klávesnice a provádění akcí
-//    src/net.*         – Wi-Fi, síť SmartDeck-Setup a spojení se Studiem
+//    src/net.*         – Wi-Fi, síť NovaQ-Setup a spojení se Studiem
 //    src/input.*       – tlačítka (krátký/dlouhý/dvojklik) a enkodér
 //    src/display.*     – OLED
 //    src/main.cpp      – tohle: spojuje všechno dohromady
@@ -17,7 +17,7 @@
 //    stisk enkodéru      krátce = podle profilu
 //                        dlouze  = další profil
 //                        2x      = předchozí profil
-//    kolečko držené 3 s při zapnutí = zapomenout Wi-Fi (SmartDeck-Setup)
+//    kolečko držené 3 s při zapnutí = zapomenout Wi-Fi (NovaQ-Setup)
 //
 //  Bez Studia funguje: zkratky, hudba, hlasitost, přepínání profilů
 //  a záložní otevírání programů přes hledání.
@@ -131,7 +131,7 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println();
-  Serial.println("=== SmartDeck firmware " FW_VERSION " ===");
+  Serial.println("=== NovaQ firmware " FW_VERSION " ===");
 
   for (uint8_t i = 0; i < BUTTON_COUNT; i++) buttons[i].begin(BUTTON_PINS[i]);
   encoderButton.begin(ENC_SW_PIN);
@@ -147,6 +147,8 @@ void setup() {
   Serial.printf("[BT] ceka na pripojeni jako \"%s\"\n", BLE_NAME);
 
   // Načti naposledy použitý profil
+  // Jméno úložiště zůstává "smartdeck" (starý název projektu), aby ESP
+  // nezapomněl uložený profil. Nikde se neukazuje.
   prefs.begin("smartdeck", false);
   const uint8_t saved = prefs.getUChar("profile", 0);
   applyProfile(saved < profileCount ? saved : 0, false);

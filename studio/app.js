@@ -1,6 +1,6 @@
 'use strict';
 /* =============================================================
-   SmartDeck Studio – logika UI (zatím BEZ spojení se SmartDeckem)
+   NovaQ Studio – logika UI (spojení přes WebSocket)
 
    Soubor má 6 částí:
      1. Konstanty
@@ -18,8 +18,10 @@
 
 // Verze: při každé změně zvýšit. FIRMWARE = verze firmwaru, ke které
 // tohle Studio patří (FW_VERSION v include/config.h).
-const STUDIO_VERSION = '0.3.3';
-const FIRMWARE_VERSION = '0.3.1';
+const STUDIO_VERSION = '0.4.0';
+const FIRMWARE_VERSION = '0.4.0';
+// Klíče v localStorage mají starý název projektu (SmartDeck) schválně:
+// při přejmenování by Studio ztratilo uložené profily, makra a spárování.
 const STORAGE_KEY = 'smartdeck-studio-config-v1';
 const BUTTON_COUNT = 4;
 const PROFILE_NAME_MAX = 10; // víc se na OLED velkým písmem nevejde
@@ -115,7 +117,7 @@ const SPECIAL_KEYS = {
 };
 // Jedna věta pod nadpisem: k čemu obrazovka je
 const VIEW_DESCS = {
-  connection: 'Stav SmartDecku a jak se Studio se SmartDeckem spojí.',
+  connection: 'Stav NovaQ a jak se Studio s NovaQ spojí.',
   profiles: 'Nastav, co dělá které tlačítko a kolečko v každém profilu.',
   macros: 'Makro = víc akcí za sebou, spuštěných jedním tlačítkem.',
   compat: 'Nastavení, které se liší podle počítače. Na každém počítači zvlášť.',
@@ -143,7 +145,7 @@ function defaultConfig() {
   return {
     version: 1,
     // os = 'windows' | 'mac' (dnes PC_IS_MAC), layout = 'cz' | 'us' (dnes PC_LAYOUT_CZ)
-    settings: { address: 'smartdeck.local', os: 'windows', layout: 'cz' },
+    settings: { address: 'novaq.local', os: 'windows', layout: 'cz' },
     apps: [
       { id: 'discord', name: 'Discord', path: '' },
       { id: 'spotify', name: 'Spotify', path: '' },
@@ -221,6 +223,8 @@ function loadConfig() {
 // Doplní věci, které ve starší uložené konfiguraci ještě nebyly
 function upgradeConfig(c) {
   c.settings = { ...defaultConfig().settings, ...c.settings };
+  // 0.4.0: projekt se přejmenoval ze SmartDeck na NovaQ -> nová adresa
+  if (c.settings.address === 'smartdeck.local') c.settings.address = 'novaq.local';
   const guess = { discord: 'discord', spotify: 'music', browser: 'browser' };
   c.profiles.forEach((p, i) => {
     if (!PROFILE_FOCUS[p.focus]) p.focus = guess[p.id] || 'all';
@@ -387,20 +391,20 @@ function renderNav() {
   renderLibrary(); // knihovna se trochu liší pro profily a makra
 }
 
-// ----- Spojení se SmartDeckem (Wi-Fi, WebSocket) -----
-// SmartDeck běží jako server na adrese smartdeck.local, port 81.
+// ----- Spojení s NovaQ (Wi-Fi, WebSocket) -----
+// NovaQ běží jako server na adrese novaq.local, port 81.
 // Studio se připojí, přihlásí se uloženým klíčem (token), nebo
-// se poprvé spáruje PINem z displeje SmartDecku.
+// se poprvé spáruje PINem z displeje NovaQ.
 
 const DEVICE_PORT = 81;
 const TOKEN_KEY = 'smartdeck-token'; // klíč pro tenhle počítač (není v záloze)
-const SENT_KEY = 'smartdeck-sent-config'; // co naposledy dostal SmartDeck (pro tečku u Odeslat)
+const SENT_KEY = 'smartdeck-sent-config'; // co naposledy dostal NovaQ (pro tečku u Odeslat)
 const isApp = () => !!window.__TAURI__; // běží Studio jako aplikace (Tauri)?
 
 const link = {
   ws: null,
   state: 'off',   // off | connecting | pin | online | offline
-  status: null,   // poslední stav od SmartDecku (verze, Bluetooth, profil…)
+  status: null,   // poslední stav od NovaQ (verze, Bluetooth, profil…)
   retry: null,
   macroRunning: false,
   pendingSent: null, // odeslaná konfigurace, čeká na config_ok
@@ -451,7 +455,7 @@ function onDeviceMessage(msg) {
     case 'pin_required':
       link.state = 'pin';
       renderLink();
-      toast('Spáruj Studio: opiš PIN z displeje SmartDecku (Připojení).');
+      toast('Spáruj Studio: opiš PIN z displeje NovaQ (Připojení).');
       break;
     case 'pin_wrong':
       toast('Špatný PIN. Zkus to znovu.');
@@ -474,10 +478,10 @@ function onDeviceMessage(msg) {
         link.pendingSent = null;
         renderSendButton();
       }
-      toast(msg.warning ? 'Odesláno, ale: ' + msg.warning : 'Odesláno do SmartDecku ✓');
+      toast(msg.warning ? 'Odesláno, ale: ' + msg.warning : 'Odesláno do NovaQ ✓');
       break;
     case 'config_error':
-      toast('SmartDeck konfiguraci odmítl: ' + msg.error);
+      toast('NovaQ konfiguraci odmítl: ' + msg.error);
       break;
     case 'launch':
       launchApp(msg.app, msg.name);
@@ -486,7 +490,7 @@ function onDeviceMessage(msg) {
       runMacro(msg.id);
       break;
     case 'error':
-      toast('SmartDeck: ' + msg.error);
+      toast('NovaQ: ' + msg.error);
       break;
   }
 }
@@ -511,7 +515,7 @@ function deviceAction(a) {
   }
 }
 
-// Celá konfigurace pro SmartDeck: jen to, co ESP potřebuje (bez cest k programům)
+// Celá konfigurace pro NovaQ: jen to, co ESP potřebuje (bez cest k programům)
 function buildDeviceConfig() {
   return {
     v: 1,
@@ -533,8 +537,8 @@ function buildDeviceConfig() {
 function sendToDevice() {
   if (link.state !== 'online') {
     toast(link.state === 'pin'
-      ? 'Nejdřív Studio spáruj: zadej PIN z displeje SmartDecku.'
-      : 'SmartDeck není připojený. Podívej se do Připojení.');
+      ? 'Nejdřív Studio spáruj: zadej PIN z displeje NovaQ.'
+      : 'NovaQ není připojený. Podívej se do Připojení.');
     ui.view = 'connection';
     return renderNav();
   }
@@ -556,25 +560,25 @@ function renderSendButton() {
   if (!btn) return;
   const dirty = hasUnsentChanges();
   btn.classList.toggle('dirty', dirty);
-  btn.textContent = dirty ? 'Odeslat změny' : 'Odeslat do SmartDecku';
+  btn.textContent = dirty ? 'Odeslat změny' : 'Odeslat do NovaQ';
   btn.title = dirty
-    ? 'Máš změny, které SmartDeck ještě nemá.'
-    : 'SmartDeck má stejnou konfiguraci jako Studio (podle posledního odeslání z tohoto počítače).';
+    ? 'Máš změny, které NovaQ ještě nemá.'
+    : 'NovaQ má stejnou konfiguraci jako Studio (podle posledního odeslání z tohoto počítače).';
 }
 
 // ----- Vyzkoušet akci -----
-// Provede akci hned, jako by se zmáčklo tlačítko na SmartDecku.
+// Provede akci hned, jako by se zmáčklo tlačítko na NovaQ.
 function testAction(a) {
   if (link.state !== 'online') {
     return toast(link.state === 'pin'
-      ? 'Nejdřív Studio spáruj: zadej PIN z displeje SmartDecku (Připojení).'
-      : 'Vyzkoušet jde jen s připojeným SmartDeckem. Podívej se do Připojení.');
+      ? 'Nejdřív Studio spáruj: zadej PIN z displeje NovaQ (Připojení).'
+      : 'Vyzkoušet jde jen s připojeným NovaQ. Podívej se do Připojení.');
   }
   switch (a.type) {
     case 'launch': {
       const app = appById(a.app);
       if (!app) return toast('Nejdřív vyber program.');
-      return launchApp(app.id, app.name); // stejně jako při stisku na SmartDecku
+      return launchApp(app.id, app.name); // stejně jako při stisku na NovaQ
     }
     case 'macro':
       if (!macroById(a.macro)) return toast('Nejdřív vyber makro.');
@@ -584,22 +588,22 @@ function testAction(a) {
     case 'profile': {
       const i = config.profiles.findIndex((p) => p.id === a.profile);
       if (i < 0) return toast('Nejdřív vyber profil.');
-      // Index profilu musí sedět s tím, co má SmartDeck
-      if (hasUnsentChanges()) return toast('Nejdřív odešli změny do SmartDecku, ať má stejné profily jako Studio.');
+      // Index profilu musí sedět s tím, co má NovaQ
+      if (hasUnsentChanges()) return toast('Nejdřív odešli změny do NovaQ, ať má stejné profily jako Studio.');
       linkSend({ type: 'profile', index: i });
-      return toast('SmartDeck přepíná na ' + config.profiles[i].name);
+      return toast('NovaQ přepíná na ' + config.profiles[i].name);
     }
     default: {
       const d = deviceAction(a);
       if (!d) return toast('Akce ještě není hotová (třeba zkratka bez klávesy).');
       linkSend({ type: 'press', action: d });
-      toast('Posláno: SmartDeck to teď zmáčkne přes Bluetooth.');
+      toast('Posláno: NovaQ to teď zmáčkne přes Bluetooth.');
     }
   }
 }
 
 // Otevře program. V aplikaci přímo podle cesty, jinak (nebo bez cesty)
-// ho SmartDeck otevře přes hledání systému.
+// ho NovaQ otevře přes hledání systému.
 async function launchApp(appId, fallbackName) {
   const app = appById(appId);
   const name = app?.name || fallbackName || appId;
@@ -613,17 +617,17 @@ async function launchApp(appId, fallbackName) {
     }
   }
   toast(!isApp()
-    ? `${name}: v prohlížeči nejde otevřít přímo, SmartDeck ho otevře přes hledání.`
-    : `${name}: chybí cesta (Kompatibilita), SmartDeck ho otevře přes hledání.`);
+    ? `${name}: v prohlížeči nejde otevřít přímo, NovaQ ho otevře přes hledání.`
+    : `${name}: chybí cesta (Kompatibilita), NovaQ ho otevře přes hledání.`);
   linkSend({ type: 'search_launch', name });
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Provede makro krok po kroku. Zkratky a hudbu zmáčkne SmartDeck.
+// Provede makro krok po kroku. Zkratky a hudbu zmáčkne NovaQ.
 async function runMacro(id) {
   const m = macroById(id);
-  if (!m) return toast('Makro na SmartDecku už ve Studiu neexistuje. Odešli konfiguraci znovu.');
+  if (!m) return toast('Makro na NovaQ už ve Studiu neexistuje. Odešli konfiguraci znovu.');
   if (link.macroRunning) return;
   link.macroRunning = true;
   try {
@@ -651,9 +655,9 @@ function cmpVersion(a, b) {
 function fwCheck(fw) {
   const c = cmpVersion(fw, FIRMWARE_VERSION);
   if (c < 0) return { short: `starší, nahraj ${FIRMWARE_VERSION}`,
-    text: `SmartDeck má starší firmware (${fw}). Nahraj do něj verzi ${FIRMWARE_VERSION} (Pull → Upload).` };
+    text: `NovaQ má starší firmware (${fw}). Nahraj do něj verzi ${FIRMWARE_VERSION} (Pull → Upload).` };
   if (c > 0) return { short: 'novější než Studio, aktualizuj Studio',
-    text: `SmartDeck má novější firmware (${fw}) než Studio čeká (${FIRMWARE_VERSION}). Aktualizuj Studio.` };
+    text: `NovaQ má novější firmware (${fw}) než Studio čeká (${FIRMWARE_VERSION}). Aktualizuj Studio.` };
   return null;
 }
 
@@ -665,7 +669,7 @@ function renderLink() {
 }
 
 const LINK_TEXT = {
-  off: 'Nepřipojeno', connecting: 'Hledám SmartDeck…', pin: 'Čeká na PIN',
+  off: 'Nepřipojeno', connecting: 'Hledám NovaQ…', pin: 'Čeká na PIN',
   online: 'Připojeno', offline: 'Nepřipojeno',
 };
 const linkDot = () => ({ online: 'ok', pin: 'warn', connecting: 'warn' }[link.state] || '');
@@ -696,7 +700,7 @@ function renderConnection() {
       <div class="hero-device">
         <div class="hero-icon"><i></i><i></i><i></i><i></i></div>
         <div>
-          <div class="hero-title">SmartDeck</div>
+          <div class="hero-title">NovaQ</div>
           <div class="status-row muted"><span class="dot ${linkDot()}"></span>${LINK_TEXT[link.state]}</div>
         </div>
       </div>
@@ -706,7 +710,7 @@ function renderConnection() {
     ${link.state === 'pin' ? `
     <div class="card pin-card">
       <div class="card-head"><span>Spárování</span></div>
-      <p class="hint">Na displeji SmartDecku je 4místný PIN (bez displeje ho najdeš v Serial Monitoru). Opiš ho sem. Studio si pak spárování pamatuje.</p>
+      <p class="hint">Na displeji NovaQ je 4místný PIN (bez displeje ho najdeš v Serial Monitoru). Opiš ho sem. Studio si pak spárování pamatuje.</p>
       <form class="pin-form" id="pin-form">
         <input id="pin-input" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
         <button class="btn primary">Spárovat</button>
@@ -715,25 +719,25 @@ function renderConnection() {
 
     ${online ? `
     <div class="card">
-      <div class="card-head"><span>SmartDeck</span></div>
+      <div class="card-head"><span>NovaQ</span></div>
       <div class="kv">
         ${row('Bluetooth', 'Zkratky a hudba. Funguje i bez Studia.',
           `<span class="dot ${s.ble ? 'ok' : ''}"></span>${s.ble ? 'Připojeno k počítači' : 'Nepřipojeno'}`)}
         ${row('Wi-Fi', 'Spojení se Studiem.', `${esc(s.ssid)} · signál ${signal(s.rssi)}`)}
-        ${row('Profil', 'Který profil je na SmartDecku zrovna zapnutý.',
+        ${row('Profil', 'Který profil je na NovaQ zrovna zapnutý.',
           `${esc(s.profileName)} (${s.profile + 1}/${s.profiles})`)}
-        ${row('Profily v zařízení', 'Odkud jsou profily, které SmartDeck používá.',
+        ${row('Profily v zařízení', 'Odkud jsou profily, které NovaQ používá.',
           s.fromStudio ? 'Odeslané ze Studia' : 'Výchozí z firmwaru')}
         ${row('Firmware', 'Verze programu v ESP32.', fwCheck(s.fw)
           ? `<span class="dot warn"></span>${esc(s.fw)} · ${fwCheck(s.fw).short}` : `${esc(s.fw)} ✓`)}
-        ${row('IP adresa', 'Kdyby nefungovalo smartdeck.local.', esc(s.ip))}
+        ${row('IP adresa', 'Kdyby nefungovalo novaq.local.', esc(s.ip))}
       </div>
     </div>` : ''}
 
-    ${!isApp() ? `<div class="card note-card">Běžíš ve <b>webovém prohlížeči</b>: programy tu Studio nemůže otevírat přímo, SmartDeck je otevře přes hledání. Přímo to umí aplikace SmartDeck Studio.</div>` : ''}
+    ${!isApp() ? `<div class="card note-card">Běžíš ve <b>webovém prohlížeči</b>: programy tu Studio nemůže otevírat přímo, NovaQ je otevře přes hledání. Přímo to umí aplikace NovaQ Studio.</div>` : ''}
 
     ${online ? `<div class="card danger-zone">
-      <div><b>Jiná Wi-Fi?</b><div class="kv-desc">SmartDeck zapomene Wi-Fi a spustí znovu síť SmartDeck-Setup.</div></div>
+      <div><b>Jiná Wi-Fi?</b><div class="kv-desc">NovaQ zapomene Wi-Fi a spustí znovu síť NovaQ-Setup.</div></div>
       <button class="btn subtle danger" id="btn-forget-wifi">Zapomenout Wi-Fi</button>
     </div>` : ''}`;
 
@@ -746,8 +750,8 @@ function renderConnection() {
   }
   $('#connection').innerHTML = `<div class="stack" id="conn-live">${live}</div>
     <div class="card">
-      <div class="card-head"><span>Adresa SmartDecku</span></div>
-      <p class="hint">Jméno, pod kterým se SmartDeck ozve v síti. Když nefunguje, napiš sem IP adresu (ukáže ji Serial Monitor).</p>
+      <div class="card-head"><span>Adresa NovaQ</span></div>
+      <p class="hint">Jméno, pod kterým se NovaQ ozve v síti. Když nefunguje, napiš sem IP adresu (ukáže ji Serial Monitor).</p>
       <label class="field">
         <span class="field-label">Adresa</span>
         <input id="set-address" value="${esc(config.settings.address)}" spellcheck="false">
@@ -755,14 +759,14 @@ function renderConnection() {
     </div>
 
     <details class="card setup-help">
-      <summary>Nový SmartDeck? Jak ho připojit k Wi-Fi</summary>
+      <summary>Nový NovaQ? Jak ho připojit k Wi-Fi</summary>
       <ol class="setup-steps">
-        <li>Zapni SmartDeck. Když ještě nezná Wi-Fi, vytvoří síť <b>SmartDeck-Setup</b>.</li>
+        <li>Zapni NovaQ. Když ještě nezná Wi-Fi, vytvoří síť <b>NovaQ-Setup</b>.</li>
         <li>Připoj se k ní počítačem nebo mobilem. Otevře se stránka (jinak jdi na <b>http://192.168.4.1</b>).</li>
-        <li>Vyber svoji Wi-Fi a napiš heslo. Uloží se jen ve SmartDecku.</li>
-        <li>Připoj počítač zpátky do své Wi-Fi. Studio SmartDeck najde samo a zeptá se na PIN.</li>
+        <li>Vyber svoji Wi-Fi a napiš heslo. Uloží se jen v NovaQ.</li>
+        <li>Připoj počítač zpátky do své Wi-Fi. Studio NovaQ najde samo a zeptá se na PIN.</li>
       </ol>
-      <p class="hint small">Jiná Wi-Fi: drž při zapnutí SmartDecku zmáčknuté kolečko 3 sekundy.</p>
+      <p class="hint small">Jiná Wi-Fi: drž při zapnutí NovaQ zmáčknuté kolečko 3 sekundy.</p>
     </details>`;
 }
 
@@ -771,7 +775,7 @@ function renderConnection() {
 function renderCompat() {
   const { os, layout } = config.settings;
   $('#compat-system').innerHTML = `
-    <div class="card-head"><span>Tento počítač ${info('Podle tohohle SmartDeck upravuje zkratky a hledání programů. Nastavení se posílá do SmartDecku spolu s profily, takže kvůli jinému počítači nemusíš znovu nahrávat firmware.', 'left')}</span></div>
+    <div class="card-head"><span>Tento počítač ${info('Podle tohohle NovaQ upravuje zkratky a hledání programů. Nastavení se posílá do NovaQ spolu s profily, takže kvůli jinému počítači nemusíš znovu nahrávat firmware.', 'left')}</span></div>
     <div class="kv">
       <div class="kv-row">
         <div>
@@ -789,7 +793,7 @@ function renderCompat() {
         <div>
           <div class="kv-name">Rozložení klávesnice</div>
           <div class="kv-desc">${layout === 'cz'
-            ? 'České QWERTZ: SmartDeck při psaní prohodí Y a Z.'
+            ? 'České QWERTZ: NovaQ při psaní prohodí Y a Z.'
             : 'Anglické QWERTY: písmena se posílají beze změny.'}</div>
         </div>
         <div class="segmented inline">
@@ -1033,7 +1037,7 @@ function renderProfileList() {
       <span class="list-index" style="--c:${esc(p.color)}">${i + 1}</span>
       <span class="list-name">${esc(p.name)}</span>
       ${link.state === 'online' && link.status?.fromStudio && link.status.profile === i
-        ? '<span class="live-dot" title="Tenhle profil je teď zapnutý na SmartDecku"></span>' : ''}
+        ? '<span class="live-dot" title="Tenhle profil je teď zapnutý na NovaQ"></span>' : ''}
     </li>`).join('');
 }
 
@@ -1177,7 +1181,7 @@ function propsHtml(a, opts) {
         </select>
       </div>`);
     if (app && !app.path) {
-      rows.push(`<div class="prop-note">Na tomhle počítači chybí cesta k programu. Dokud nebude, SmartDeck ho otevře přes vyhledávání. <button class="lib-link" data-goto="compat">Doplnit →</button></div>`);
+      rows.push(`<div class="prop-note">Na tomhle počítači chybí cesta k programu. Dokud nebude, NovaQ ho otevře přes vyhledávání. <button class="lib-link" data-goto="compat">Doplnit →</button></div>`);
     }
   }
   if (a.type === 'macro') {
@@ -1223,7 +1227,7 @@ function propsHtml(a, opts) {
     <div class="props-head">
       <span class="when-type">${ACTION_TYPES[a.type].icon}</span>
       <div><b>${esc(actionTitle(a))}</b><small>${esc(opts.where)}</small></div>
-      ${a.type !== 'delay' ? '<button class="btn small" data-prop="test" title="Provede akci hned, jako bys zmáčkl tlačítko na SmartDecku">▶ Vyzkoušet</button>' : ''}
+      ${a.type !== 'delay' ? '<button class="btn small" data-prop="test" title="Provede akci hned, jako bys zmáčkl tlačítko na NovaQ">▶ Vyzkoušet</button>' : ''}
       <button class="btn small subtle danger" data-prop="remove">Odebrat</button>
     </div>
     <div class="props-rows">${rows.join('')}</div>
@@ -1377,7 +1381,7 @@ function renderApps() {
     <table class="table">
       <thead><tr>
         <th class="col-name">Název</th>
-        <th class="col-id">ID pro SmartDeck</th>
+        <th class="col-id">ID pro NovaQ</th>
         <th>Cesta na tomto počítači</th>
         <th class="col-del"></th>
       </tr></thead>
@@ -1809,7 +1813,7 @@ function init() {
   $('#connection').addEventListener('click', (e) => {
     if (e.target.id === 'btn-connect') linkConnect();
     if (e.target.id === 'btn-forget-wifi') {
-      ask('SmartDeck zapomene Wi-Fi a restartuje se. Pak ho nastavíš přes síť SmartDeck-Setup. Pokračovat?', 'Zapomenout', () => {
+      ask('NovaQ zapomene Wi-Fi a restartuje se. Pak ho nastavíš přes síť NovaQ-Setup. Pokračovat?', 'Zapomenout', () => {
         linkSend({ type: 'forget_wifi' });
       });
     }
@@ -1824,10 +1828,10 @@ function init() {
     if (!osBtn && !layoutBtn) return;
     save();
     renderAll(); // názvy kláves (Win/Cmd) se mění i v Mapování
-    // SmartDeck to potřebuje vědět hned (Ctrl/Cmd, Y/Z, hledání programů),
+    // NovaQ to potřebuje vědět hned (Ctrl/Cmd, Y/Z, hledání programů),
     // jinak by posílal zkratky pro jiný systém. Posílá se celá konfigurace.
     if (link.state === 'online') sendToDevice();
-    else toast('Uloženo. Do SmartDecku se to dostane, až ho připojíš a dáš Odeslat.');
+    else toast('Uloženo. Do NovaQ se to dostane, až ho připojíš a dáš Odeslat.');
   });
 
   // ----- Obnovení výchozích profilů -----
@@ -1852,10 +1856,10 @@ function init() {
     const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'smartdeck-config.json';
+    a.download = 'novaq-config.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    toast('Záloha uložena do Stažených souborů jako smartdeck-config.json');
+    toast('Záloha uložena do Stažených souborů jako novaq-config.json');
   });
 
   $('#btn-import').addEventListener('click', () => $('#file-import').click());
@@ -1914,7 +1918,7 @@ function init() {
   linkConnect();
 }
 
-// Převede stisk klávesy v prohlížeči na název klávesy pro SmartDeck
+// Převede stisk klávesy v prohlížeči na název klávesy pro NovaQ
 function mainKeyFromEvent(e) {
   if (['Control', 'Shift', 'Alt', 'Meta', 'OS', 'AltGraph'].includes(e.key)) return null;
   if (/^F([1-9]|1[0-2])$/.test(e.key)) return e.key;

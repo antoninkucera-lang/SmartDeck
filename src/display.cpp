@@ -34,7 +34,7 @@ bool displayBegin() {
     oled.setTextColor(SSD1306_WHITE);
     oled.setTextSize(2);
     oled.setCursor(4, 24);
-    oled.print("SmartDeck");
+    oled.print("NovaQ");
     oled.display();
   }
   return oledOk;

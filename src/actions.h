@@ -4,7 +4,7 @@
 
 // ============================================================
 //  actions – CO se má stát (zkratka, mediální klávesa, ...).
-//  Akce teď nejsou napevno v kódu: posílá je SmartDeck Studio
+//  Akce teď nejsou napevno v kódu: posílá je NovaQ Studio
 //  jako JSON a ESP si je uloží (viz profiles.cpp).
 // ============================================================
 
