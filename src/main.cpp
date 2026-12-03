@@ -42,6 +42,13 @@ static bool lastConnected = false;
 
 static const Profile& profile() { return profiles[currentProfile]; }
 
+// Kolik volné paměti (RAM) zbývá po spuštění části programu.
+// "nejvetsi blok" = největší kus v jednom, který jde najednou zabrat.
+static void logRam(const char* after) {
+  Serial.printf("[RAM] po %s: volna %u B, nejvetsi blok %u B\n", after, ESP.getFreeHeap(),
+                ESP.getMaxAllocHeap());
+}
+
 // Přepne profil a nastaví tlačítka podle toho, co profil používá
 static void applyProfile(uint8_t index, bool save) {
   currentProfile = profileCount ? index % profileCount : 0;
@@ -142,9 +149,7 @@ void setup() {
   else                Serial.println("[OLED] nenalezen - pokracuji bez displeje");
 
   profilesBegin();  // uložené profily ze Studia, nebo výchozí
-
-  actionsBegin();
-  Serial.printf("[BT] ceka na pripojeni jako \"%s\"\n", BLE_NAME);
+  logRam("profily");
 
   // Načti naposledy použitý profil
   // Jméno úložiště zůstává "smartdeck" (starý název projektu), aby ESP
@@ -165,7 +170,18 @@ void setup() {
   };
   h.press = [](const Action& a) { perform(a, "Studio"); };
   netBegin(h, wifiResetRequested());
-  Serial.printf("[RAM] volna %u B, nejvetsi blok %u B\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+  logRam("Wi-Fi");
+
+  // Bluetooth až po Wi-Fi. Při nastavování Wi-Fi (síť NovaQ-Setup) se
+  // nezapíná: potřebuje hodně paměti a stránka pro nastavení by se pak
+  // nenačetla. Po uložení Wi-Fi se NovaQ restartuje a Bluetooth naběhne.
+  if (netSetupMode()) {
+    Serial.println("[BT] vypnuto, dokud se nenastavi Wi-Fi");
+  } else {
+    actionsBegin();
+    Serial.printf("[BT] ceka na pripojeni jako \"%s\"\n", BLE_NAME);
+    logRam("Bluetooth");
+  }
 }
 
 void loop() {

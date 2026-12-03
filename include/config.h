@@ -9,7 +9,7 @@
 //  posílá je NovaQ Studio (uloží se v ESP).
 // ============================================================
 
-#define FW_VERSION "0.4.0"  // zvýšit i FIRMWARE_VERSION ve studio/app.js
+#define FW_VERSION "0.4.1"  // zvýšit i FIRMWARE_VERSION ve studio/app.js
 
 // ---------- Piny ----------
 constexpr uint8_t BUTTON_COUNT = 4;

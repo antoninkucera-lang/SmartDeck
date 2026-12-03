@@ -24,8 +24,8 @@
 
 // Verze: při každé změně zvýšit. FIRMWARE = verze firmwaru, ke které
 // tohle Studio patří (FW_VERSION v include/config.h).
-const STUDIO_VERSION = '0.5.0';
-const FIRMWARE_VERSION = '0.4.0';
+const STUDIO_VERSION = '0.5.1';
+const FIRMWARE_VERSION = '0.4.1';
 // Klíče v localStorage mají starý název projektu (SmartDeck) schválně:
 // při přejmenování by Studio ztratilo uložené profily, makra a spárování.
 const STORAGE_KEY = 'smartdeck-studio-config-v1';
