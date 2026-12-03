@@ -4,184 +4,175 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NovaQ Studio</title>
-  <!-- Vzhled (barvy, rozložení) je v styles.css -->
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <!-- ============================================================
-       NovaQ Studio – náhled UI
-       Tenhle soubor je jen "kostra" stránky. Obsah (profily,
-       tlačítka, makra...) do ní dokresluje app.js.
+       NovaQ Studio
+       Logika (data, spojení s NovaQ, odesílání, makra) je v app.js,
+       vykreslení a ovládání téhle stránky v ui.js, vzhled ve styles.css.
 
-       Aplikace má 3 hlavní části:
-         Připojení     – stav a spojení s NovaQ
-         Mapování      – co dělají tlačítka (profily + makra)
-         Kompatibilita – nastavení podle počítače (systém,
-                         klávesnice, cesty k aplikacím)
+       Rozložení: DVA SLOUPCE
+         vlevo  – profily, Makra / Počítač / Připojení, stav
+         vpravo – vybraná obrazovka, čte se shora dolů
        ============================================================ -->
-  <div class="app">
 
-    <!-- ---------- Levý panel s menu ---------- -->
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-logo"><i></i><i></i><i></i><i></i></div>
+  <!-- Ikony (kreslí se jednou, pak se jen odkazuje přes <use>) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-PLAY_PAUSE" viewBox="0 0 24 24"><path fill="currentColor" d="M3.5 5v14l8.5-7-8.5-7Zm10.5 0h2.6v14H14zm4.4 0H21v14h-2.6z"/></symbol>
+      <symbol id="i-NEXT" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6v12l8-6-8-6Zm8 0v12l8-6-8-6Zm8.5 0H22v12h-2.5z"/></symbol>
+      <symbol id="i-PREV" viewBox="0 0 24 24"><path fill="currentColor" d="M21 6v12l-8-6 8-6Zm-8 0v12l-8-6 8-6ZM2 6h2.5v12H2z"/></symbol>
+      <symbol id="i-STOP" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+      <symbol id="i-MUTE" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="m15 9 6 6m0-6-6 6"/></symbol>
+      <symbol id="i-VOL_DOWN" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M15.5 8.5a5 5 0 0 1 0 7"/></symbol>
+      <symbol id="i-VOL_UP" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></symbol>
+      <symbol id="i-launch" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="currentColor" d="M10 8.3v7.4l6-3.7-6-3.7Z"/></symbol>
+      <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M8 14h8"/></symbol>
+      <symbol id="i-macro" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></symbol>
+      <symbol id="i-profile" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+      <symbol id="i-delay" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 9v4l2.5 2M10 3h4"/></symbol>
+      <symbol id="i-pc" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M8 20h8M12 16.5V20"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M2 9a14 14 0 0 1 20 0M5.5 12.5a9 9 0 0 1 13 0M9 16a4 4 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.3" fill="currentColor"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m15 15 5 5"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="nq-app">
+
+    <!-- =============== Levý sloupec =============== -->
+    <aside class="nq-side">
+      <div class="nq-brand">
         <div>
-          <div class="brand-name">NovaQ Studio</div>
+          <div class="nq-wordmark"><b>NovaQ</b> <em>Studio</em></div>
           <div class="brand-version" id="app-version"></div>
         </div>
       </div>
 
-      <nav class="nav">
-        <button class="nav-item" data-view="connection">Připojení</button>
-        <button class="nav-item active" data-view="mapping">Mapování</button>
-        <button class="nav-item" data-view="compat">Kompatibilita</button>
-      </nav>
+      <div class="nq-label">Profily</div>
+      <div id="nq-profiles"></div>
+      <button class="nq-item add" id="nq-add-profile"><span class="plus">+</span>Nový profil</button>
 
-      <!-- Malý stav připojení – kliknutím se otevře "Připojení" -->
-      <button class="status-card" id="status-card" title="Otevřít Připojení"></button>
+      <div class="nq-divider"></div>
+
+      <button class="nq-item" data-view="macros"><svg><use href="#i-macro"/></svg>Makra</button>
+      <button class="nq-item" data-view="compat"><svg><use href="#i-pc"/></svg>Počítač</button>
+      <button class="nq-item" data-view="connection"><svg><use href="#i-link"/></svg>Připojení</button>
+
+      <button class="nq-status" id="status-card" title="Otevřít Připojení"></button>
     </aside>
 
-    <!-- ---------- Hlavní část ---------- -->
-    <main class="main">
-      <header class="topbar">
-        <div>
-          <h1 id="view-title">Mapování</h1>
-          <p class="view-desc" id="view-desc"></p>
-        </div>
-        <div class="topbar-actions">
-          <span class="saved" id="saved">✓ Uloženo</span>
-          <!-- Menu "Záloha" – rozbalí se po kliknutí -->
-          <div class="menu">
-            <button class="btn" data-menu>Záloha ▾</button>
-            <div class="menu-pop">
-              <button class="menu-item" id="btn-export">Uložit do souboru</button>
-              <button class="menu-item" id="btn-import">Načíst ze souboru</button>
-              <div class="menu-sep"></div>
-              <button class="menu-item danger" id="btn-reset">Obnovit výchozí z firmwaru</button>
+    <!-- =============== Pravý sloupec =============== -->
+    <main class="nq-main">
+
+      <!-- ----- Profil (tlačítka a kolečko) ----- -->
+      <section class="view" id="view-mapping">
+        <div class="nq-content">
+          <div class="nq-head">
+            <div class="menu">
+              <button class="nq-color" id="nq-color" data-menu title="Barva profilu"></button>
+              <div class="menu-pop left nq-colors" id="nq-color-pop"></div>
             </div>
-          </div>
-          <button class="btn primary" id="btn-send">Odeslat do NovaQ</button>
-          <input type="file" id="file-import" accept=".json,application/json" hidden>
-        </div>
-      </header>
-
-      <!-- ===================== PŘIPOJENÍ ===================== -->
-      <section class="view" id="view-connection">
-        <div class="stack" id="connection"></div>
-      </section>
-
-      <!-- ===================== MAPOVÁNÍ ===================== -->
-      <section class="view active" id="view-mapping">
-        <!-- Podzáložky: Profily / Makra -->
-        <div class="segmented inline subtabs" id="map-tabs">
-          <button class="seg active" data-tab="profiles">Profily</button>
-          <button class="seg" data-tab="macros">Makra</button>
-        </div>
-
-        <div class="map-layout">
-          <div class="map-main">
-            <!-- ---------- Profily ---------- -->
-            <div class="tab active" id="tab-profiles">
-              <div class="profiles-layout">
-                <div class="card list-card">
-                  <div class="card-head">
-                    <span>Profily <span class="info left" tabindex="0" data-tip="Pořadí = pořadí, v jakém se profily přepínají podržením kolečka.">i</span></span>
-                    <!-- Nový profil: prázdný nebo kopie -->
-                    <div class="menu">
-                      <button class="icon-btn" data-menu title="Nový profil">+</button>
-                      <div class="menu-pop left">
-                        <button class="menu-item" id="btn-add-empty">Prázdný profil</button>
-                        <button class="menu-item" id="btn-add-copy">Kopie tohoto profilu</button>
-                      </div>
-                    </div>
-                  </div>
-                  <ul class="list" id="profile-list"></ul>
-                </div>
-
-                <div class="device-col">
-                  <div class="profile-head">
-                    <!-- Barva profilu (LED pásek) -->
-                    <div class="menu">
-                      <button class="color-btn" id="profile-color" data-menu title="Barva profilu"></button>
-                      <div class="menu-pop left color-pop" id="color-pop"></div>
-                    </div>
-                    <input class="title-input" id="profile-name" maxlength="10" spellcheck="false" title="Název profilu (max 10 znaků, bez diakritiky)">
-                    <!-- Zaměření: podle něj knihovna vpravo ukáže doporučené akce -->
-                    <label class="focus-pick" title="Podle toho knihovna vpravo ukáže akce, které se k profilu hodí">
-                      <span>Pro</span>
-                      <select id="profile-focus">
-                        <option value="discord">Discord</option>
-                        <option value="music">Hudbu</option>
-                        <option value="browser">Prohlížeč</option>
-                        <option value="all">Vše</option>
-                      </select>
-                    </label>
-                    <div class="menu">
-                      <button class="icon-btn" data-menu title="Další možnosti">⋯</button>
-                      <div class="menu-pop">
-                        <button class="menu-item" id="btn-profile-up">Posunout nahoru</button>
-                        <button class="menu-item" id="btn-profile-down">Posunout dolů</button>
-                        <div class="menu-sep"></div>
-                        <button class="menu-item danger" id="btn-delete-profile">Smazat profil</button>
-                      </div>
-                    </div>
-                  </div>
-                  <!-- Ťuknutí / Podržení / Dvojité ťuknutí -->
-                  <div class="layer-bar" id="layer-bar"></div>
-                  <!-- Model NovaQ -->
-                  <div id="device"></div>
-                  <!-- Vlastnosti vybraného tlačítka -->
-                  <div class="card props" id="props"></div>
-                </div>
+            <input class="nq-title" id="nq-profile-name" maxlength="10" spellcheck="false" title="Název profilu – klikni a přepiš (max 10 znaků, bez háčků)">
+            <div class="nq-grow"></div>
+            <span class="saved" id="saved">✓ Uloženo</span>
+            <div class="menu">
+              <button class="icon-btn" data-menu title="Další možnosti">⋯</button>
+              <div class="menu-pop">
+                <button class="menu-item" id="nq-copy-profile">Udělat kopii profilu</button>
+                <button class="menu-item" id="nq-profile-up">Posunout nahoru</button>
+                <button class="menu-item" id="nq-profile-down">Posunout dolů</button>
+                <div class="menu-sep"></div>
+                <button class="menu-item danger" id="nq-delete-profile">Smazat profil</button>
               </div>
             </div>
-
-            <!-- ---------- Makra ---------- -->
-            <div class="tab" id="tab-macros">
-              <div class="two-col">
-                <div class="card list-card">
-                  <div class="card-head">
-                    <span>Makra</span>
-                    <button class="icon-btn" id="btn-add-macro" title="Nové makro">+</button>
-                  </div>
-                  <ul class="list" id="macro-list"></ul>
-                </div>
-                <div class="card" id="macro-editor"></div>
-              </div>
-            </div>
+            <button class="btn primary" id="btn-send">Odeslat do NovaQ</button>
           </div>
+          <p class="nq-sub" id="nq-profile-sub"></p>
 
-          <!-- ---------- Knihovna akcí (vpravo) ---------- -->
-          <aside class="card library">
-            <div class="lib-title">Knihovna akcí</div>
-            <p class="lib-hint" id="lib-hint"></p>
-            <input class="lib-search" id="lib-search" type="search" placeholder="Hledat… (např. hlasitost)" spellcheck="false">
-            <div class="lib-list" id="lib-list"></div>
-          </aside>
+          <div id="nq-device"></div>
+          <div id="nq-editor"></div>
         </div>
       </section>
 
-      <!-- ===================== KOMPATIBILITA ===================== -->
+      <!-- ----- Makra ----- -->
+      <section class="view" id="view-macros">
+        <div class="nq-content">
+          <div class="nq-head">
+            <h1 class="nq-h1">Makra</h1>
+            <div class="nq-grow"></div>
+            <button class="btn" id="nq-add-macro">+ Nové makro</button>
+          </div>
+          <p class="nq-sub">Víc akcí po sobě jedním stiskem. Makro provádí Studio, takže musí na počítači běžet.</p>
+          <div class="nq-tabs" id="nq-macro-tabs"></div>
+          <div id="nq-macro"></div>
+        </div>
+      </section>
+
+      <!-- ----- Počítač ----- -->
       <section class="view" id="view-compat">
-        <div class="stack">
-          <div class="card" id="compat-system"></div>
-
-          <div class="card">
-            <div class="card-head">
-              <span>Aplikace na tomto počítači <span class="info left" tabindex="0" data-tip="NovaQ pošle jen ID (např. discord). Studio podle něj najde program na tomhle počítači, takže jedna konfigurace funguje všude. Prohlížeč nesmí zjistit cestu k souboru, proto ji zatím vlož ručně; v hotové aplikaci bude tlačítko Procházet.">i</span></span>
-              <button class="icon-btn" id="btn-add-app" title="Přidat aplikaci">+</button>
+        <div class="nq-content">
+          <div class="nq-head"><h1 class="nq-h1">Počítač</h1></div>
+          <p class="nq-sub">Nastavení pro tenhle počítač: systém, klávesnice a kde jsou programy.</p>
+          <div class="stack nq-stack">
+            <div class="card" id="compat-system"></div>
+            <div class="card">
+              <div class="card-head">
+                <span>Programy na tomto počítači</span>
+                <button class="icon-btn" id="btn-add-app" title="Přidat program">+</button>
+              </div>
+              <p class="hint small nq-hint">NovaQ pošle jen název programu. Studio podle cesty níž program otevře. Bez cesty ho NovaQ najde přes hledání.</p>
+              <div id="app-table"></div>
             </div>
-            <div id="app-table"></div>
+            <div class="card">
+              <div class="card-head"><span>Záloha</span></div>
+              <p class="hint small nq-hint">Celá konfigurace (profily, makra, programy) do souboru a zpátky.</p>
+              <div class="nq-row-btns">
+                <button class="btn" id="btn-export">Uložit do souboru</button>
+                <button class="btn" id="btn-import">Načíst ze souboru</button>
+                <div class="nq-grow"></div>
+                <button class="btn subtle danger" id="btn-reset">Obnovit výchozí</button>
+              </div>
+              <input type="file" id="file-import" accept=".json,application/json" hidden>
+            </div>
           </div>
+        </div>
+      </section>
+
+      <!-- ----- Připojení ----- -->
+      <section class="view" id="view-connection">
+        <div class="nq-content">
+          <div class="nq-head"><h1 class="nq-h1">Připojení</h1></div>
+          <p class="nq-sub">Stav NovaQ a spojení se Studiem přes Wi-Fi.</p>
+          <div class="stack nq-stack" id="connection"></div>
         </div>
       </section>
 
     </main>
   </div>
 
+  <!-- Výběr akce (otevře se jako okno uprostřed) -->
+  <div class="nq-picker-back" id="nq-picker" hidden>
+    <div class="nq-picker" role="dialog">
+      <div class="nq-picker-head">
+        <div>
+          <b id="nq-picker-title">Vyber akci</b>
+          <small id="nq-picker-sub"></small>
+        </div>
+        <button class="icon-btn" id="nq-picker-close" title="Zavřít (Esc)">✕</button>
+      </div>
+      <label class="nq-search">
+        <svg><use href="#i-search"/></svg>
+        <input id="nq-picker-search" placeholder="Hledat… (např. hlasitost, kopírovat)" spellcheck="false" autocomplete="off">
+      </label>
+      <div class="nq-picker-list" id="nq-picker-list"></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
-  <!-- Veškerá logika (data, vykreslování, klikání) -->
+  <!-- Nejdřív logika, pak vykreslení a ovládání -->
   <script src="app.js"></script>
+  <script src="ui.js"></script>
 </body>
 </html>

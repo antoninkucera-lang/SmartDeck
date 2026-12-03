@@ -5,7 +5,7 @@ Bluetooth klávesnice: posílá zkratky a ovládá média, přepíná profily a 
 programy a makra. Nastavuje se v aplikaci **NovaQ Studio** přes Wi-Fi,
 takže kvůli změně tlačítek není potřeba znovu nahrávat firmware.
 
-> Projekt je rozpracovaný (firmware i Studio 0.4.0).
+> Projekt je rozpracovaný (firmware 0.4.0, Studio 0.5.0).
 
 ## Co umí
 - 4 tlačítka (krátký stisk, dlouhý stisk, dvojklik) a otočný enkodér
