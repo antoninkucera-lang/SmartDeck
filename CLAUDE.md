@@ -53,7 +53,7 @@ Dlouhodobý cíl (ekosystém):
 - Bez Studia: zkratky, média, profily, programy záložně přes hledání. Se Studiem: programy přímo podle cesty na PC, makra (Studio je provádí a zkratky/média posílá ESP jako `press`).
 - Wi-Fi heslo je jen v NVS (`wifi`), klíče spárovaných Studií v NVS (`pair`, max 4). Spojení je nešifrované `ws://` v domácí síti.
 - `PC_IS_MAC` a `PC_LAYOUT_CZ` už nejsou: Mac/Windows a CZ/US posílá Studio. Verze 0.2.1 se proto nepřenášela (Tonda souhlasil).
-- 3. 12. 2026 otestováno na Macu s firmwarem s NimBLE: stránka NovaQ-Setup, uložení Wi-Fi, Bluetooth (po novém spárování), Spotify, profily, otevírání programů přes Studio, zkratky, odeslání konfigurace. Nahrávání do ESP a Serial Monitor na Macu: port `/dev/cu.usbserial-0001`, PlatformIO je `~/.platformio/penv/bin/pio`. **Když je otevřený Serial Monitor ve VS Code, nahrávání selže (port is busy)**: nejdřív ho zavřít.
+- **Na ESP běží 0.4.1** (nahráno 3. 12. 2026). Otestováno na Macu s NimBLE: stránka NovaQ-Setup, uložení Wi-Fi, Bluetooth (po novém spárování), Spotify, profily, otevírání programů přes Studio, zkratky, odeslání konfigurace. Nahrávání do ESP a Serial Monitor na Macu: port `/dev/cu.usbserial-0001`, PlatformIO je `~/.platformio/penv/bin/pio`. **Když je otevřený Serial Monitor ve VS Code, nahrávání selže (port is busy)**: nejdřív ho zavřít.
 - Záloha 0.2.0: `backup/firmware-0.2.0/` (složka `backup/` není v gitu).
 - Home Assistant zatím do firmwaru nedáváme.
 
