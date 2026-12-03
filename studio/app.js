@@ -18,7 +18,7 @@
 
 // Verze: při každé změně zvýšit. FIRMWARE = verze firmwaru, ke které
 // tohle Studio patří (FW_VERSION v include/config.h).
-const STUDIO_VERSION = '0.3.2';
+const STUDIO_VERSION = '0.3.3';
 const FIRMWARE_VERSION = '0.3.1';
 const STORAGE_KEY = 'smartdeck-studio-config-v1';
 const BUTTON_COUNT = 4;
@@ -243,6 +243,7 @@ function save() {
     toast('Nepodařilo se uložit! Zálohuj si konfiguraci přes Záloha → Uložit do souboru.');
     return;
   }
+  renderSendButton();
   // nahoře na chvíli ukáže "✓ Uloženo"
   const el = document.getElementById('saved');
   if (!el) return;
@@ -358,6 +359,7 @@ function toast(msg) {
 // ---------- 5. Vykreslování ----------
 
 function renderAll() {
+  renderSendButton();
   renderNav();
   renderStatus();
   renderProfiles();
@@ -392,6 +394,7 @@ function renderNav() {
 
 const DEVICE_PORT = 81;
 const TOKEN_KEY = 'smartdeck-token'; // klíč pro tenhle počítač (není v záloze)
+const SENT_KEY = 'smartdeck-sent-config'; // co naposledy dostal SmartDeck (pro tečku u Odeslat)
 const isApp = () => !!window.__TAURI__; // běží Studio jako aplikace (Tauri)?
 
 const link = {
@@ -400,6 +403,7 @@ const link = {
   status: null,   // poslední stav od SmartDecku (verze, Bluetooth, profil…)
   retry: null,
   macroRunning: false,
+  pendingSent: null, // odeslaná konfigurace, čeká na config_ok
 };
 
 function linkConnect() {
@@ -465,6 +469,11 @@ function onDeviceMessage(msg) {
       break;
     }
     case 'config_ok':
+      if (link.pendingSent) {
+        localStorage.setItem(SENT_KEY, link.pendingSent);
+        link.pendingSent = null;
+        renderSendButton();
+      }
       toast(msg.warning ? 'Odesláno, ale: ' + msg.warning : 'Odesláno do SmartDecku ✓');
       break;
     case 'config_error':
@@ -529,7 +538,64 @@ function sendToDevice() {
     ui.view = 'connection';
     return renderNav();
   }
-  linkSend({ type: 'config', data: buildDeviceConfig() });
+  const data = buildDeviceConfig();
+  link.pendingSent = JSON.stringify(data); // uloží se až po config_ok
+  linkSend({ type: 'config', data });
+}
+
+// ----- Neodeslané změny -----
+// Studio si pamatuje, co naposledy úspěšně poslalo (SENT_KEY). Když se to liší
+// od současné konfigurace, tlačítko Odeslat ukáže tečku. Porovnává se jen to,
+// co jde do ESP (buildDeviceConfig), takže třeba cesty k programům se nepočítají.
+// Co v ESP opravdu je, Studio nezjistí (stažení konfigurace z ESP zatím nejde).
+const hasUnsentChanges = () =>
+  localStorage.getItem(SENT_KEY) !== JSON.stringify(buildDeviceConfig());
+
+function renderSendButton() {
+  const btn = document.getElementById('btn-send');
+  if (!btn) return;
+  const dirty = hasUnsentChanges();
+  btn.classList.toggle('dirty', dirty);
+  btn.textContent = dirty ? 'Odeslat změny' : 'Odeslat do SmartDecku';
+  btn.title = dirty
+    ? 'Máš změny, které SmartDeck ještě nemá.'
+    : 'SmartDeck má stejnou konfiguraci jako Studio (podle posledního odeslání z tohoto počítače).';
+}
+
+// ----- Vyzkoušet akci -----
+// Provede akci hned, jako by se zmáčklo tlačítko na SmartDecku.
+function testAction(a) {
+  if (link.state !== 'online') {
+    return toast(link.state === 'pin'
+      ? 'Nejdřív Studio spáruj: zadej PIN z displeje SmartDecku (Připojení).'
+      : 'Vyzkoušet jde jen s připojeným SmartDeckem. Podívej se do Připojení.');
+  }
+  switch (a.type) {
+    case 'launch': {
+      const app = appById(a.app);
+      if (!app) return toast('Nejdřív vyber program.');
+      return launchApp(app.id, app.name); // stejně jako při stisku na SmartDecku
+    }
+    case 'macro':
+      if (!macroById(a.macro)) return toast('Nejdřív vyber makro.');
+      if (link.macroRunning) return toast('Jiné makro ještě běží.');
+      toast('Spouštím makro ' + macroById(a.macro).name);
+      return runMacro(a.macro);
+    case 'profile': {
+      const i = config.profiles.findIndex((p) => p.id === a.profile);
+      if (i < 0) return toast('Nejdřív vyber profil.');
+      // Index profilu musí sedět s tím, co má SmartDeck
+      if (hasUnsentChanges()) return toast('Nejdřív odešli změny do SmartDecku, ať má stejné profily jako Studio.');
+      linkSend({ type: 'profile', index: i });
+      return toast('SmartDeck přepíná na ' + config.profiles[i].name);
+    }
+    default: {
+      const d = deviceAction(a);
+      if (!d) return toast('Akce ještě není hotová (třeba zkratka bez klávesy).');
+      linkSend({ type: 'press', action: d });
+      toast('Posláno: SmartDeck to teď zmáčkne přes Bluetooth.');
+    }
+  }
 }
 
 // Otevře program. V aplikaci přímo podle cesty, jinak (nebo bez cesty)
@@ -1157,6 +1223,7 @@ function propsHtml(a, opts) {
     <div class="props-head">
       <span class="when-type">${ACTION_TYPES[a.type].icon}</span>
       <div><b>${esc(actionTitle(a))}</b><small>${esc(opts.where)}</small></div>
+      ${a.type !== 'delay' ? '<button class="btn small" data-prop="test" title="Provede akci hned, jako bys zmáčkl tlačítko na SmartDecku">▶ Vyzkoušet</button>' : ''}
       <button class="btn small subtle danger" data-prop="remove">Odebrat</button>
     </div>
     <div class="props-rows">${rows.join('')}</div>
@@ -1174,6 +1241,7 @@ function bindProps(box, getAction, onRemove, rerender) {
     const a = getAction();
     if (!a) return;
     if (el.dataset.prop === 'remove') { ui.recording = null; onRemove(); save(); return rerender(); }
+    if (el.dataset.prop === 'test') return testAction(a);
     if (el.dataset.prop === 'record') {
       ui.recording = ui.recording === a ? null : a;
       ui.recordingDone = rerender;
@@ -1758,7 +1826,7 @@ function init() {
     renderAll(); // názvy kláves (Win/Cmd) se mění i v Mapování
     // SmartDeck to potřebuje vědět hned (Ctrl/Cmd, Y/Z, hledání programů),
     // jinak by posílal zkratky pro jiný systém. Posílá se celá konfigurace.
-    if (link.state === 'online') linkSend({ type: 'config', data: buildDeviceConfig() });
+    if (link.state === 'online') sendToDevice();
     else toast('Uloženo. Do SmartDecku se to dostane, až ho připojíš a dáš Odeslat.');
   });
 

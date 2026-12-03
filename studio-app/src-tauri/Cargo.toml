@@ -2,7 +2,7 @@
 # Samotné UI je ve složce ../../studio (HTML/CSS/JS), tady je jen "obal" okna.
 [package]
 name = "smartdeck-studio"
-version = "0.3.2"
+version = "0.3.3"
 edition = "2021"
 
 [build-dependencies]
