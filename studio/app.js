@@ -24,7 +24,7 @@
 
 // Verze: při každé změně zvýšit. FIRMWARE = verze firmwaru, ke které
 // tohle Studio patří (FW_VERSION v include/config.h).
-const STUDIO_VERSION = '0.5.2';
+const STUDIO_VERSION = '0.5.3';
 const FIRMWARE_VERSION = '0.4.1';
 // Klíče v localStorage mají starý název projektu (SmartDeck) schválně:
 // při přejmenování by Studio ztratilo uložené profily, makra a spárování.
@@ -88,6 +88,30 @@ const KEY_PRESETS = [
     ['Předchozí kanál', 'Kanal -', ['ALT', 'UP']],
     ['Další kanál', 'Kanal +', ['ALT', 'DOWN']],
   ] },
+  // VS Code: stejné zkratky na Windows i Macu (Ctrl se na Macu pošle jako Cmd)
+  { group: 'VS Code', items: [
+    ['Příkazová paleta', 'Prikazy', ['CTRL', 'SHIFT', 'p']],
+    ['Rychle otevřít soubor', 'Soubor', ['CTRL', 'p']],
+    ['Hledat ve všech souborech', 'Hledat', ['CTRL', 'SHIFT', 'f']],
+    ['Průzkumník souborů', 'Soubory', ['CTRL', 'SHIFT', 'e']],
+    ['Rozšíření', 'Rozsireni', ['CTRL', 'SHIFT', 'x']],
+    ['Boční panel', 'Panel', ['CTRL', 'b']],
+    ['Spodní panel (terminál)', 'Terminal', ['CTRL', 'j']],
+    ['Formátovat dokument', 'Format', ['SHIFT', 'ALT', 'f']],
+    ['Přejmenovat', 'Prejmenuj', ['F2']],
+    ['Přejít na definici', 'Definice', ['F12']],
+  ] },
+  // Claude Code (docs: code.claude.com/docs/en/vs-code a /interactive-mode)
+  { group: 'Claude', items: [
+    ['Vložit odkaz na soubor (VS Code)', '@soubor', ['ALT', 'k']],
+    ['Přepnout režim (Claude Code)', 'Rezim', ['SHIFT', 'TAB']],
+    ['Zastavit Clauda', 'Stop', ['ESC']],
+    ['Odeslat zprávu', 'Odeslat', ['ENTER']],
+  ] },
+  { group: 'Claude · Windows', os: 'windows', items: [
+    ['Přepnout do Claude Code (VS Code)', 'Claude', ['ALT', 'y']],
+    ['Claude Code přes celé okno (VS Code)', 'Fokus', ['CTRL', 'ALT', 'f']],
+  ] },
   { group: 'Windows', os: 'windows', items: [
     ['Zobrazit plochu', 'Plocha', ['GUI', 'd']],
     ['Zamknout počítač', 'Zamknout', ['GUI', 'l']],
@@ -112,8 +136,20 @@ const PROFILE_FOCUS = {
   browser: { name: 'Prohlížeč', items: [
     'preset:CTRL+t', 'preset:CTRL+w', 'preset:CTRL+SHIFT+t', 'preset:CTRL+SHIFT+n', 'preset:F5',
     'preset:CTRL+f', 'app:chrome', 'media:MUTE', 'media:VOL_DOWN', 'media:VOL_UP', 'custom'] },
+  vscode: { name: 'VS Code', items: [
+    'preset:CTRL+SHIFT+p', 'preset:CTRL+p', 'preset:CTRL+SHIFT+f', 'preset:CTRL+b', 'preset:CTRL+j',
+    'preset:SHIFT+ALT+f', 'preset:F2', 'preset:F12', 'preset:CTRL+s', 'preset:ALT+k', 'app:vscode', 'custom'] },
+  claude: { name: 'Claude', items: [
+    'preset:SHIFT+TAB', 'preset:ESC', 'preset:ENTER', 'preset:ALT+k', 'preset:ALT+y', 'preset:CTRL+ALT+f',
+    'preset:CTRL+c', 'preset:CTRL+v', 'app:claude', 'app:vscode', 'custom'] },
   all: { name: 'Vše', items: null },
 };
+
+// Programy, které přibyly později (doplní se i do už uložených dat)
+const EXTRA_APPS = [
+  { id: 'claude', name: 'Claude', macPath: '/Applications/Claude.app' },
+  { id: 'vscode', name: 'VS Code', macPath: '/Applications/Visual Studio Code.app' },
+];
 
 const MODIFIERS = ['CTRL', 'SHIFT', 'ALT', 'GUI'];
 const SPECIAL_KEYS = {
@@ -144,6 +180,7 @@ function defaultConfig() {
       { id: 'discord', name: 'Discord', path: '' },
       { id: 'spotify', name: 'Spotify', path: '' },
       { id: 'chrome',  name: 'Chrome',  path: '' },
+      ...EXTRA_APPS.map((x) => ({ id: x.id, name: x.name, path: '' })),
     ],
     profiles: [
       {
@@ -213,6 +250,12 @@ function loadConfig() {
 // Doplní věci, které ve starší uložené konfiguraci ještě nebyly
 function upgradeConfig(c) {
   c.settings = { ...defaultConfig().settings, ...c.settings };
+  // 0.5.3: přibyly programy Claude a VS Code. Doplní se, jen když chybí
+  // (na Macu s obvyklou cestou, na Windows se cesta doplní v části Počítač).
+  for (const x of EXTRA_APPS) {
+    if (c.apps.some((a) => a.id === x.id)) continue;
+    c.apps.push({ id: x.id, name: x.name, path: c.settings.os === 'mac' ? x.macPath : '' });
+  }
   // 0.4.0: projekt se přejmenoval ze SmartDeck na NovaQ -> nová adresa
   if (c.settings.address === 'smartdeck.local') c.settings.address = 'novaq.local';
   const guess = { discord: 'discord', spotify: 'music', browser: 'browser' };
