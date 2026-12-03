@@ -32,11 +32,12 @@ Dlouhodobý cíl (ekosystém):
 - Enkodér KY-040: CLK 32, DT 33, SW 27
 - OLED 128×64 SSD1306 (I2C): SDA 21, SCL 22, adresa 0x3C (zatím nezprovozněný)
 - Později vlastní PCB a 3D tištěná krabička
+- K Macu se ESP připojuje přes redukci USB-C → USB-A (od 3. 12. 2026), takže nahrávání a Serial Monitor jdou i na Macu (port `/dev/cu.usbserial-…` apod.)
 
-## Firmware (tahle složka) – verze 0.3.0
+## Firmware (tahle složka) – verze 0.3.1
 - PlatformIO, `espressif32 @ 6.12.0` (Arduino core 2.0.17), `huge_app.csv` (velký program, **bez OTA**), konfigurace v LittleFS (oddíl spiffs)
 - Knihovny: T-vK ESP32-BLE-Keyboard, Adafruit SSD1306 + GFX, ArduinoJson 7, links2004 WebSockets
-- Velikost 0.3.0: Flash 56 %, RAM (statická) 25 %. OTA by vyžadovalo jiné rozdělení paměti (2 menší oddíly), zatím ne.
+- Velikost 0.3.1: Flash 56 %, RAM (statická) 25 %. OTA by vyžadovalo jiné rozdělení paměti (2 menší oddíly), zatím ne.
 - ESP je přes BLE klávesnice „SmartDeck“ a zároveň Wi-Fi server pro Studio
 - Struktura:
   - `include/config.h` – piny, časy, Wi-Fi konstanty (jen hardware, ne profily)
@@ -50,7 +51,8 @@ Dlouhodobý cíl (ekosystém):
 - Bez Studia: zkratky, média, profily, programy záložně přes hledání. Se Studiem: programy přímo podle cesty na PC, makra (Studio je provádí a zkratky/média posílá ESP jako `press`).
 - Wi-Fi heslo je jen v NVS (`wifi`), klíče spárovaných Studií v NVS (`pair`, max 4). Spojení je nešifrované `ws://` v domácí síti.
 - `PC_IS_MAC` a `PC_LAYOUT_CZ` už nejsou: Mac/Windows a CZ/US posílá Studio. Verze 0.2.1 se proto nepřenášela (Tonda souhlasil).
-- Záloha 0.2.0: `backup/firmware-0.2.0/`. Ověřeno jen kompilací, na hardwaru zatím ne.
+- Na ESP běží 0.3.0 (Wi-Fi, párování a odeslání konfigurace ze Studia fungují). 0.3.1 (podrobnější výpisy při otevírání programů, verze ve stavu pro Studio) je zatím jen zkompilovaná, do ESP nenahraná.
+- Záloha 0.2.0: `backup/firmware-0.2.0/` (složka `backup/` není v gitu).
 - Home Assistant zatím do firmwaru nedáváme.
 
 ## SmartDeck Studio
@@ -64,7 +66,7 @@ Konfigurační aplikace, nejdřív pro Windows, později i webová verze pro mob
 - **běžet na pozadí, přijímat příkazy od ESP32 a přímo spouštět aplikace** (cesty k aplikacím se nastavují zvlášť na každém počítači)
 - BLE zkratky a média musí fungovat **i bez Studia**. Pokročilé akce a spouštění programů Studio vyžadují.
 
-**Stav (2. 12. 2026):** ve složce `studio/` je náhled UI se třemi částmi: Připojení, Mapování (profily + makra) a Kompatibilita (Windows/Mac, CZ/US klávesnice, cesty k aplikacím). Je to jako obyčejná webová stránka (`index.html`, `styles.css`, `app.js`, bez instalace, otevírá se v prohlížeči). Data drží v localStorage, se SmartDeckem zatím nekomunikuje. Profily mají i barvu pro budoucí LED pásek a existuje akce „Přepnout na profil X“. Obojí zatím jen v UI, firmware to ještě neumí. Záloha UI před úklidem: `backup/studio-2026-12-02/`. Desktopová aplikace je **Tauri 2** ve složce `studio-app/`: jen obal okna, UI bere přímo ze složky `studio/` (nic se nekopíruje). Ikona je z loga (`studio-app/app-icon.png`, ikony se generují příkazem `cargo tauri icon app-icon.png -o src-tauri/icons`). Sestavení na Macu: **vždy `./studio-app/build-mac.sh`** (sestaví, zavře běžící Studio, nahradí `/Applications/SmartDeck Studio.app`, jinou kopii nenechá, otevře). Tonda chce mít jen jednu aktuální verzi a souhlasí, aby ji Claude po každém sestavení takhle vyměnil.
+**Stav (3. 12. 2026, Studio 0.3.3):** ve složce `studio/` je UI se třemi částmi: Připojení, Mapování (profily + makra) a Kompatibilita (Windows/Mac, CZ/US klávesnice, cesty k aplikacím). Je to jako obyčejná webová stránka (`index.html`, `styles.css`, `app.js`, jde otevřít i v prohlížeči). Data drží v localStorage a se SmartDeckem komunikuje přes WebSocket (párování PINem, odeslání konfigurace, spouštění programů a maker). Přepnutí Windows/Mac a CZ/US se hned pošle do SmartDecku (0.3.2). Tlačítko Odeslat ukáže tečku, když má Studio změny, které SmartDeck ještě nedostal (porovnává se s poslední úspěšně odeslanou konfigurací, `smartdeck-sent-config` v localStorage). U každé akce je „▶ Vyzkoušet“, které ji hned provede přes SmartDeck (0.3.3). Na hardwaru zatím neotestované. Profily mají i barvu pro budoucí LED pásek (firmware ji uloží, ale zatím nic nezobrazuje) a akci „Přepnout na profil X“ (firmware ji umí). Záloha UI před úklidem: `backup/studio-2026-12-02/`. Desktopová aplikace je **Tauri 2** ve složce `studio-app/`: jen obal okna, UI bere přímo ze složky `studio/` (nic se nekopíruje). Ikona je z loga (`studio-app/app-icon.png`, ikony se generují příkazem `cargo tauri icon app-icon.png -o src-tauri/icons`). Sestavení na Macu: **vždy `./studio-app/build-mac.sh`** (sestaví, zavře běžící Studio, nahradí `/Applications/SmartDeck Studio.app`, jinou kopii nenechá, otevře). Tonda chce mít jen jednu aktuální verzi a souhlasí, aby ji Claude po každém sestavení takhle vyměnil.
 - Verze: `STUDIO_VERSION` a `FIRMWARE_VERSION` v `studio/app.js`, `FW_VERSION` v `include/config.h`, `version` v `tauri.conf.json` a `Cargo.toml`. Při změně zvýšit; Studio upozorní, když firmware v ESP nesedí. Verzi pro Windows je potřeba sestavit na Windows.
 - V Tauri na Macu nefunguje `confirm()`/`alert()`, proto Studio používá vlastní okno `ask()`. Stahování (záloha) povoluje `on_download` v `src-tauri/src/main.rs`.
 
