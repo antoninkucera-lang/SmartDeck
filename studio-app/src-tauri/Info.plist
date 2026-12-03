@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Doplňuje nastavení aplikace na Macu (Tauri ho přidá do NovaQ Studio.app).
+     NSAppSleepDisabled = macOS Studio neuspí (App Nap), i když je na pozadí,
+     aby pořád slyšelo NovaQ. -->
+<plist version="1.0">
+<dict>
+  <key>NSAppSleepDisabled</key>
+  <true/>
+</dict>
+</plist>

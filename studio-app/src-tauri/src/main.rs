@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::process::Command;
+use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::{WebviewUrl, WebviewWindowBuilder};
 
 /// Otevře program podle cesty (volá ho Studio, když NovaQ pošle "launch").
@@ -42,6 +43,11 @@ fn main() {
                 // Záloha → Uložit do souboru: bez tohohle by aplikace stahování
                 // zahodila. Soubor se uloží do složky Stažené soubory.
                 .on_download(|_webview, _event| true)
+                // Studio musí slyšet NovaQ, i když je okno na pozadí nebo
+                // schované. Jinak ho macOS uspí a programy se otevírají
+                // jen přes hledání. (Funguje na macOS 14+, na Windows se
+                // tohle nastavení ignoruje.)
+                .background_throttling(BackgroundThrottlingPolicy::Disabled)
                 .build()?;
             Ok(())
         })
