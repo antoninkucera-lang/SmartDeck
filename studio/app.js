@@ -18,7 +18,7 @@
 
 // Verze: při každé změně zvýšit. FIRMWARE = verze firmwaru, ke které
 // tohle Studio patří (FW_VERSION v include/config.h).
-const STUDIO_VERSION = '0.3.1';
+const STUDIO_VERSION = '0.3.2';
 const FIRMWARE_VERSION = '0.3.1';
 const STORAGE_KEY = 'smartdeck-studio-config-v1';
 const BUTTON_COUNT = 4;
@@ -705,7 +705,7 @@ function renderConnection() {
 function renderCompat() {
   const { os, layout } = config.settings;
   $('#compat-system').innerHTML = `
-    <div class="card-head"><span>Tento počítač ${info('Dnes je tohle natvrdo ve firmwaru (PC_IS_MAC, PC_LAYOUT_CZ). Jednou to bude posílat Studio, takže kvůli jinému počítači nebudeš muset znovu nahrávat firmware.', 'left')}</span></div>
+    <div class="card-head"><span>Tento počítač ${info('Podle tohohle SmartDeck upravuje zkratky a hledání programů. Nastavení se posílá do SmartDecku spolu s profily, takže kvůli jinému počítači nemusíš znovu nahrávat firmware.', 'left')}</span></div>
     <div class="kv">
       <div class="kv-row">
         <div>
@@ -1756,6 +1756,10 @@ function init() {
     if (!osBtn && !layoutBtn) return;
     save();
     renderAll(); // názvy kláves (Win/Cmd) se mění i v Mapování
+    // SmartDeck to potřebuje vědět hned (Ctrl/Cmd, Y/Z, hledání programů),
+    // jinak by posílal zkratky pro jiný systém. Posílá se celá konfigurace.
+    if (link.state === 'online') linkSend({ type: 'config', data: buildDeviceConfig() });
+    else toast('Uloženo. Do SmartDecku se to dostane, až ho připojíš a dáš Odeslat.');
   });
 
   // ----- Obnovení výchozích profilů -----
