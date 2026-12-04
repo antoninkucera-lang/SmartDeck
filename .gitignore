@@ -12,3 +12,6 @@ studio-app/src-tauri/gen/
 
 # Zálohy (historii drží git)
 backup/
+
+# Poznámky pro Claude (jen lokálně, ne na GitHub)
+CLAUDE.md
