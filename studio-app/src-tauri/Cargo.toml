@@ -2,11 +2,12 @@
 # Samotné UI je ve složce ../../studio (HTML/CSS/JS), tady je jen "obal" okna.
 [package]
 name = "novaq-studio"
-version = "0.5.3"
+version = "0.5.4"
 edition = "2021"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# tray-icon = ikonka v liště, image-png = načtení její PNG
+tauri = { version = "2", features = ["tray-icon", "image-png"] }

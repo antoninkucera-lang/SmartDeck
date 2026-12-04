@@ -24,7 +24,7 @@
 
 // Verze: při každé změně zvýšit. FIRMWARE = verze firmwaru, ke které
 // tohle Studio patří (FW_VERSION v include/config.h).
-const STUDIO_VERSION = '0.5.3';
+const STUDIO_VERSION = '0.5.4';
 const FIRMWARE_VERSION = '0.4.1';
 // Klíče v localStorage mají starý název projektu (SmartDeck) schválně:
 // při přejmenování by Studio ztratilo uložené profily, makra a spárování.
@@ -48,10 +48,16 @@ const ACTION_TYPES = {
 };
 
 // Barvy profilů (pro LED pásek)
+// Tlumené barvy, ať ladí s tmavým vzhledem (0.5.4)
 const PROFILE_COLORS = [
-  ['#5865f2', 'Fialová'], ['#1db954', 'Zelená'], ['#0a84ff', 'Modrá'], ['#ff9f0a', 'Oranžová'],
-  ['#ff375f', 'Růžová'], ['#ff453a', 'Červená'], ['#64d2ff', 'Tyrkysová'], ['#f5f5f7', 'Bílá'],
+  ['#7f86c8', 'Fialová'], ['#6aa984', 'Zelená'], ['#6b95cf', 'Modrá'], ['#c9a06a', 'Oranžová'],
+  ['#c27f97', 'Růžová'], ['#c47570', 'Červená'], ['#79b0bf', 'Tyrkysová'], ['#a1a1a8', 'Šedá'],
 ];
+// Staré syté barvy (do 0.5.3) -> nové tlumené
+const OLD_PROFILE_COLORS = {
+  '#5865f2': '#7f86c8', '#1db954': '#6aa984', '#0a84ff': '#6b95cf', '#ff9f0a': '#c9a06a',
+  '#ff375f': '#c27f97', '#ff453a': '#c47570', '#64d2ff': '#79b0bf', '#f5f5f7': '#a1a1a8',
+};
 
 const MEDIA_KEYS = {
   PLAY_PAUSE: { name: 'Play / Pauza',       short: 'Play/Pauza', icon: '⏯' },
@@ -184,7 +190,7 @@ function defaultConfig() {
     ],
     profiles: [
       {
-        id: 'discord', name: 'DISCORD', focus: 'discord', color: '#5865f2',
+        id: 'discord', name: 'DISCORD', focus: 'discord', color: '#7f86c8',
         buttons: [
           btn(A.launch('Discord', 'discord')),
           btn(A.keys('Mikrofon', 'CTRL', 'SHIFT', 'm')),
@@ -194,7 +200,7 @@ function defaultConfig() {
         encoder: volumeEncoder(A.media('Mute PC', 'MUTE')),
       },
       {
-        id: 'spotify', name: 'SPOTIFY', focus: 'music', color: '#1db954',
+        id: 'spotify', name: 'SPOTIFY', focus: 'music', color: '#6aa984',
         buttons: [
           btn(A.launch('Spotify', 'spotify')),
           btn(A.media('Play/Pauza', 'PLAY_PAUSE')),
@@ -204,7 +210,7 @@ function defaultConfig() {
         encoder: volumeEncoder(A.media('Play/Pauza', 'PLAY_PAUSE')),
       },
       {
-        id: 'browser', name: 'BROWSER', focus: 'browser', color: '#0a84ff',
+        id: 'browser', name: 'BROWSER', focus: 'browser', color: '#6b95cf',
         buttons: [
           btn(A.launch('Chrome', 'chrome')),
           btn(A.keys('Novy panel', 'CTRL', 't'), A.keys('Anonym', 'CTRL', 'SHIFT', 'n')),
@@ -262,6 +268,7 @@ function upgradeConfig(c) {
   c.profiles.forEach((p, i) => {
     if (!PROFILE_FOCUS[p.focus]) p.focus = guess[p.id] || 'all';
     if (!p.color) p.color = PROFILE_COLORS[i % PROFILE_COLORS.length][0];
+    p.color = OLD_PROFILE_COLORS[p.color.toLowerCase()] || p.color; // 0.5.4: tlumené barvy
   });
   return c;
 }
